@@ -419,4 +419,24 @@ class ExampleUnitTest {
         assertEquals(AppColorPalette.INDIGO, fallback.colorPalette)
         assertEquals(AppFontStyle.DEFAULT, fallback.fontStyle)
     }
+
+    @Test
+    fun formatChatErrorMessage_identifiesMissingFirebaseConfigAndAppCheckFailures() {
+        val viewModel = PlannerViewModel(PlannerRepository())
+
+        val missingConfigMsg = viewModel.formatChatErrorMessage(
+            IllegalStateException("Default FirebaseApp is not initialized in this process")
+        )
+        assertTrue(missingConfigMsg.contains("google-services.json"))
+
+        val appCheckMsg = viewModel.formatChatErrorMessage(
+            IllegalStateException("HTTP 403 App Check token is invalid")
+        )
+        assertTrue(appCheckMsg.contains("App Check"))
+
+        val genericMsg = viewModel.formatChatErrorMessage(
+            IllegalStateException("Temporary network glitch")
+        )
+        assertTrue(genericMsg.contains("Temporary network glitch"))
+    }
 }

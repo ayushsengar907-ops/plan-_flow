@@ -353,25 +353,36 @@ class PlannerViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e("PlannerViewModel", "AI Coach request failed", e)
-                val rawMessage = e.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: e.cause?.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: e::class.java.simpleName
-                val friendlyHint = if (
-                    rawMessage.contains("403", ignoreCase = true) ||
-                    rawMessage.contains("appcheck", ignoreCase = true) ||
-                    rawMessage.contains("attestation", ignoreCase = true)
-                ) {
-                    "App verification failed (App Check). Please launch from AI Studio preview or use a release-signed build. Details: $rawMessage"
-                } else {
-                    "Sorry, AI Coach couldn't respond right now: $rawMessage"
-                }
                 _chatMessages.value = _chatMessages.value + ChatMessage(
                     sender = MessageSender.AI,
-                    text = friendlyHint,
+                    text = formatChatErrorMessage(e),
                     isError = true
                 )
             } finally {
                 _isChatLoading.value = false
+            }
+        }
+    }
+
+    internal fun formatChatErrorMessage(error: Throwable): String {
+        val rawMessage = error.localizedMessage?.takeIf { it.isNotBlank() }
+            ?: error.cause?.localizedMessage?.takeIf { it.isNotBlank() }
+            ?: error::class.java.simpleName
+
+        return when {
+            rawMessage.contains("FirebaseApp", ignoreCase = true) ||
+                rawMessage.contains("api key", ignoreCase = true) ||
+                rawMessage.contains("api_key", ignoreCase = true) -> {
+                "AI Coach is unavailable because Firebase configuration (google-services.json / API key) is missing or invalid in this APK build. Details: $rawMessage"
+            }
+            rawMessage.contains("403", ignoreCase = true) ||
+                rawMessage.contains("appcheck", ignoreCase = true) ||
+                rawMessage.contains("app check", ignoreCase = true) ||
+                rawMessage.contains("attestation", ignoreCase = true) -> {
+                "App verification failed (App Check). Please use a release-signed build with reCAPTCHA configured or launch from AI Studio preview. Details: $rawMessage"
+            }
+            else -> {
+                "Sorry, AI Coach couldn't respond right now: $rawMessage"
             }
         }
     }
