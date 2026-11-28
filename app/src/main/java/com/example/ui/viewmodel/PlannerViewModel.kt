@@ -1,20 +1,14 @@
 package com.example.ui.viewmodel
 
-import android.util.Log
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.data.gemini.ChatMessage
-import com.example.data.gemini.GeminiChatService
-import com.example.data.gemini.MessageSender
 import com.example.data.model.PlannerColumn
 import com.example.data.model.PlannerTask
 import com.example.data.repository.PlannerRepository
 import com.example.ui.components.DayProductivityData
 import com.example.ui.components.MonthProductivityPoint
 import com.example.ui.components.PieSliceData
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -61,21 +55,6 @@ class PlannerViewModel(
 
     val tasks: StateFlow<List<PlannerTask>> = repository.observeTasks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    // Chatbot state
-    private val geminiService = GeminiChatService()
-    private val _chatMessages = MutableStateFlow<List<ChatMessage>>(
-        listOf(
-            ChatMessage(
-                sender = MessageSender.AI,
-                text = "Hello! I am your PlanFlow AI Coach. How can I help you organize your day, structure your week, or optimize your habits today?"
-            )
-        )
-    )
-    val chatMessages: StateFlow<List<ChatMessage>> = _chatMessages.asStateFlow()
-
-    private val _isChatLoading = MutableStateFlow(false)
-    val isChatLoading: StateFlow<Boolean> = _isChatLoading.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -274,116 +253,6 @@ class PlannerViewModel(
     fun deleteColumn(columnId: String) {
         viewModelScope.launch {
             repository.deleteColumn(columnId)
-        }
-    }
-
-    // --- AI Chat Actions ---
-    fun sendChatMessage(userText: String) {
-        val trimmed = userText.trim()
-        if (trimmed.isEmpty() || _isChatLoading.value) return
-
-        val priorHistory = _chatMessages.value.filterNot { it.isError }
-        val userMsg = ChatMessage(sender = MessageSender.USER, text = trimmed)
-        _chatMessages.value = priorHistory + userMsg
-        executeChatRequest(priorHistory = priorHistory, trimmedUserMessage = trimmed)
-    }
-
-    fun retryLastChatMessage() {
-        if (_isChatLoading.value) return
-        val current = _chatMessages.value
-        val lastUserIdx = current.indexOfLast { it.sender == MessageSender.USER }
-        if (lastUserIdx == -1) return
-
-        val lastUserMsg = current[lastUserIdx]
-        val priorHistory = current.subList(0, lastUserIdx).filterNot { it.isError }
-        _chatMessages.value = priorHistory + lastUserMsg
-        executeChatRequest(priorHistory = priorHistory, trimmedUserMessage = lastUserMsg.text)
-    }
-
-    private fun executeChatRequest(
-        priorHistory: List<ChatMessage>,
-        trimmedUserMessage: String
-    ) {
-        _isChatLoading.value = true
-        viewModelScope.launch {
-            val currentDate = dateFormat.format(_selectedCalendar.value.time)
-            val allTasks = repository.localTasks.value
-            val allColumns = repository.localColumns.value
-            val todayTasks = allTasks.filter { it.date == currentDate }
-            val todayTasksDesc = if (todayTasks.isEmpty()) {
-                "None scheduled yet"
-            } else {
-                todayTasks.joinToString("; ") {
-                    "${it.columnTitle}: ${it.title} [${if (it.isCompleted) "Done" else "Pending"}]"
-                }
-            }
-            val unfinishedPreviousCount = allTasks.count {
-                !it.isCompleted && it.date.isNotBlank() && it.date < currentDate
-            }
-            val columnNames = allColumns.joinToString { it.title }
-            val summary = "Selected Date: $currentDate, Today's Tasks (${todayTasks.count { it.isCompleted }}/${todayTasks.size} done): $todayTasksDesc, Unfinished Previous Days Tasks: $unfinishedPreviousCount, Available Slots: $columnNames"
-
-            var streamingMsgId: String? = null
-            try {
-                geminiService.streamMessage(
-                    priorHistory = priorHistory,
-                    userMessage = trimmedUserMessage,
-                    plannerContextSummary = summary
-                ).collect { partialText ->
-                    _isChatLoading.value = false
-                    val currentId = streamingMsgId
-                    if (currentId == null) {
-                        val aiMsg = ChatMessage(sender = MessageSender.AI, text = partialText)
-                        streamingMsgId = aiMsg.id
-                        _chatMessages.value = _chatMessages.value + aiMsg
-                    } else {
-                        _chatMessages.value = _chatMessages.value.map { msg ->
-                            if (msg.id == currentId) msg.copy(text = partialText) else msg
-                        }
-                    }
-                }
-            } catch (e: TimeoutCancellationException) {
-                Log.e("PlannerViewModel", "AI Coach request timed out", e)
-                _chatMessages.value = _chatMessages.value + ChatMessage(
-                    sender = MessageSender.AI,
-                    text = "AI Coach timed out waiting for a response. Please check your internet connection and tap Retry.",
-                    isError = true
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("PlannerViewModel", "AI Coach request failed", e)
-                _chatMessages.value = _chatMessages.value + ChatMessage(
-                    sender = MessageSender.AI,
-                    text = formatChatErrorMessage(e),
-                    isError = true
-                )
-            } finally {
-                _isChatLoading.value = false
-            }
-        }
-    }
-
-    internal fun formatChatErrorMessage(error: Throwable): String {
-        val rawMessage = error.localizedMessage?.takeIf { it.isNotBlank() }
-            ?: error.cause?.localizedMessage?.takeIf { it.isNotBlank() }
-            ?: error::class.java.simpleName
-
-        return when {
-            rawMessage.contains("FirebaseApp", ignoreCase = true) ||
-                rawMessage.contains("api key", ignoreCase = true) ||
-                rawMessage.contains("api_key", ignoreCase = true) -> {
-                "AI Coach is unavailable because Firebase configuration (google-services.json / API key) is missing or invalid in this APK build. Details: $rawMessage"
-            }
-            rawMessage.contains("403", ignoreCase = true) ||
-                rawMessage.contains("appcheck", ignoreCase = true) ||
-                rawMessage.contains("app check", ignoreCase = true) ||
-                rawMessage.contains("attestation", ignoreCase = true) -> {
-                "App verification failed (App Check). Please use a release-signed build with reCAPTCHA configured or launch from AI Studio preview. Details: $rawMessage"
-            }
-            else -> {
-                "Sorry, AI Coach couldn't respond right now: $rawMessage"
-            }
         }
     }
 

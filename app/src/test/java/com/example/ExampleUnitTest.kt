@@ -1,8 +1,5 @@
 package com.example
 
-import com.example.data.gemini.ChatMessage
-import com.example.data.gemini.GeminiChatService
-import com.example.data.gemini.MessageSender
 import com.example.data.model.PlannerTask
 import com.example.data.repository.PlannerRepository
 import com.example.notification.NotificationType
@@ -12,7 +9,6 @@ import com.example.ui.theme.AppFontStyle
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.AppearanceSettings
 import com.example.ui.viewmodel.PlannerViewModel
-import com.google.firebase.ai.type.TextPart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -320,78 +316,6 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun buildSanitizedHistory_dropsLeadingGreetingErrorsSystem_andAlternatesEndingOnModel() {
-        val service = GeminiChatService()
-        val rawHistory = listOf(
-            ChatMessage(sender = MessageSender.AI, text = "Hello! Initial greeting."),
-            ChatMessage(sender = MessageSender.SYSTEM, text = "System note"),
-            ChatMessage(sender = MessageSender.USER, text = "First question"),
-            ChatMessage(sender = MessageSender.AI, text = "Failed response", isError = true),
-            ChatMessage(sender = MessageSender.USER, text = "First question retried"),
-            ChatMessage(sender = MessageSender.AI, text = "Helpful advice"),
-            ChatMessage(sender = MessageSender.USER, text = "Trailing user turn without reply")
-        )
-
-        val sanitized = service.buildSanitizedHistory(rawHistory)
-
-        assertEquals(2, sanitized.size)
-        assertEquals("user", sanitized[0].role)
-        assertEquals("First question retried", (sanitized[0].parts.first() as TextPart).text)
-        assertEquals("model", sanitized[1].role)
-        assertEquals("Helpful advice", (sanitized[1].parts.first() as TextPart).text)
-    }
-
-    @Test
-    fun buildSanitizedHistory_returnsEmptyWhenOnlyGreetingOrError() {
-        val service = GeminiChatService()
-        val rawHistory = listOf(
-            ChatMessage(sender = MessageSender.AI, text = "Hello!"),
-            ChatMessage(sender = MessageSender.USER, text = "Only a user prompt"),
-            ChatMessage(sender = MessageSender.AI, text = "Error!", isError = true)
-        )
-
-        val sanitized = service.buildSanitizedHistory(rawHistory)
-        assertTrue(sanitized.isEmpty())
-    }
-
-    @Test
-    fun sendChatMessage_ignoresBlankInput() {
-        val repo = PlannerRepository()
-        val viewModel = PlannerViewModel(repo)
-        val initialCount = viewModel.chatMessages.value.size
-
-        viewModel.sendChatMessage("   ")
-
-        assertEquals(initialCount, viewModel.chatMessages.value.size)
-        assertFalse(viewModel.isChatLoading.value)
-    }
-
-    @Test
-    fun retryLastChatMessage_noOpWhenNoUserMessageExists() {
-        val repo = PlannerRepository()
-        val viewModel = PlannerViewModel(repo)
-        val initialMessages = viewModel.chatMessages.value
-
-        viewModel.retryLastChatMessage()
-
-        assertEquals(initialMessages, viewModel.chatMessages.value)
-        assertFalse(viewModel.isChatLoading.value)
-    }
-
-    @Test
-    fun isTransientCapacityError_detectsHighDemandAndIgnoresUnrelatedErrors() {
-        val service = GeminiChatService()
-
-        assertTrue(
-            service.isTransientCapacityError(
-                IllegalStateException("This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.")
-            )
-        )
-        assertTrue(service.isTransientCapacityError(IllegalStateException("HTTP 503 Service Unavailable")))
-        assertFalse(service.isTransientCapacityError(IllegalArgumentException("Invalid prompt content")))
-    }
-
-    @Test
     fun appearanceSettings_defaultsAndFromStoredNames_resolveSafely() {
         val defaultSettings = AppearanceSettings()
         assertTrue(defaultSettings.isDefault)
@@ -418,25 +342,5 @@ class ExampleUnitTest {
         assertEquals(AppThemeMode.SYSTEM, fallback.themeMode)
         assertEquals(AppColorPalette.INDIGO, fallback.colorPalette)
         assertEquals(AppFontStyle.DEFAULT, fallback.fontStyle)
-    }
-
-    @Test
-    fun formatChatErrorMessage_identifiesMissingFirebaseConfigAndAppCheckFailures() {
-        val viewModel = PlannerViewModel(PlannerRepository())
-
-        val missingConfigMsg = viewModel.formatChatErrorMessage(
-            IllegalStateException("Default FirebaseApp is not initialized in this process")
-        )
-        assertTrue(missingConfigMsg.contains("google-services.json"))
-
-        val appCheckMsg = viewModel.formatChatErrorMessage(
-            IllegalStateException("HTTP 403 App Check token is invalid")
-        )
-        assertTrue(appCheckMsg.contains("App Check"))
-
-        val genericMsg = viewModel.formatChatErrorMessage(
-            IllegalStateException("Temporary network glitch")
-        )
-        assertTrue(genericMsg.contains("Temporary network glitch"))
     }
 }

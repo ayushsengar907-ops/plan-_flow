@@ -1,6 +1,5 @@
 package com.example
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Settings
@@ -55,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.repository.PlannerRepository
 import com.example.notification.PlannerNotificationManager
-import com.example.ui.screens.AiCoachScreen
 import com.example.ui.screens.DayPlannerScreen
 import com.example.ui.screens.MonthPlannerScreen
 import com.example.ui.screens.SettingsScreen
@@ -71,7 +68,6 @@ enum class PlannerTab(val title: String, val icon: ImageVector) {
     WEEK("Week", Icons.Default.ViewWeek),
     MONTH("Month", Icons.Default.CalendarMonth),
     YEAR("Year", Icons.AutoMirrored.Filled.ShowChart),
-    AI_COACH("AI Coach", Icons.Default.AutoAwesome),
     SETTINGS("Settings", Icons.Default.Settings)
 }
 
@@ -83,7 +79,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        configureAppCheck(this, intent)
         enableEdgeToEdge()
 
         // Initialize repository, appearance preferences, and ViewModel
@@ -104,12 +99,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        configureAppCheck(this, intent)
     }
 }
 
@@ -234,7 +223,6 @@ fun PlanFlowApp(
                 PlannerTab.WEEK -> WeekPlannerScreen(viewModel = viewModel)
                 PlannerTab.MONTH -> MonthPlannerScreen(viewModel = viewModel)
                 PlannerTab.YEAR -> YearlyAnalyticsScreen(viewModel = viewModel)
-                PlannerTab.AI_COACH -> AiCoachScreen(viewModel = viewModel)
                 PlannerTab.SETTINGS -> SettingsScreen(
                     appearance = appearance,
                     onUpdateAppearance = onUpdateAppearance
