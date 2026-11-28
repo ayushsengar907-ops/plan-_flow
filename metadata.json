@@ -1,0 +1,6 @@
+{
+  "name": "PlanFlow",
+  "description": "Smart planner with Day, Week, Month and Year views, productivity tracking charts, automated notifications, and AI coach.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
