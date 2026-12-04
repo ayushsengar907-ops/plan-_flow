@@ -53,7 +53,7 @@ compose.desktop {
         )
 
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe)
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
 
             packageName = "PlanFlow"
             packageVersion = "1.0.0"
@@ -64,6 +64,7 @@ compose.desktop {
 
             val winIcon = file("packaging/planflow.ico")
             val macIcon = file("packaging/planflow.icns")
+            val linuxIcon = file("../app/src/main/res/mipmap-xxxhdpi/ic_launcher.png")
 
             windows {
                 menu = true
@@ -83,6 +84,17 @@ compose.desktop {
                 dockName = "PlanFlow"
                 if (macIcon.exists()) {
                     iconFile.set(macIcon)
+                }
+            }
+
+            linux {
+                packageName = "planflow"
+                debMaintainer = "ayushsengar907@gmail.com"
+                menuGroup = "Office"
+                appCategory = "Office"
+                shortcut = true
+                if (linuxIcon.exists()) {
+                    iconFile.set(linuxIcon)
                 }
             }
         }
