@@ -18,15 +18,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.WorkspacePremium
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,12 +31,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassTier
 import com.example.ui.components.YearlyLineGraph
+import com.example.ui.components.glassSurface
 import com.example.ui.viewmodel.PlannerViewModel
 import java.util.Calendar
 
@@ -80,14 +83,19 @@ fun YearlyAnalyticsScreen(
     ) {
         // Year Selector Header
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                cornerRadius = 18.dp,
+                tier = GlassTier.CHROME
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     IconButton(onClick = {
                         val cal = selectedCal.clone() as Calendar
                         cal.add(Calendar.YEAR, -1)
@@ -95,16 +103,24 @@ fun YearlyAnalyticsScreen(
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous Year")
                     }
-                    Column {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Text(
                             text = "Year $currentYear Overview",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "Updated live from your planner",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     IconButton(onClick = {
@@ -183,10 +199,11 @@ fun YearlyAnalyticsScreen(
 
         // Monthly Breakdown List
         item {
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                shape = RoundedCornerShape(18.dp),
+                cornerRadius = 18.dp,
+                tier = GlassTier.CARD
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -214,20 +231,29 @@ fun YearlyAnalyticsScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(horizontal = 12.dp)
-                                    .height(8.dp)
-                                    .background(
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
-                                        shape = RoundedCornerShape(4.dp)
+                                    .height(9.dp)
+                                    .glassSurface(
+                                        shape = RoundedCornerShape(999.dp),
+                                        cornerRadiusDp = 999.dp,
+                                        tier = GlassTier.NESTED,
+                                        shadowElevation = 0.dp
                                     )
                             ) {
                                 if (pt.percentage > 0) {
-                                    Surface(
+                                    val barColors = if (pt.percentage >= 70) {
+                                        listOf(Color(0xFF10B981), Color(0xFF34D399))
+                                    } else {
+                                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                                    }
+                                    Box(
                                         modifier = Modifier
-                                            .fillMaxWidth(pt.percentage.toFloat() / 100f)
-                                            .height(8.dp),
-                                        shape = RoundedCornerShape(4.dp),
-                                        color = if (pt.percentage >= 70) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
-                                    ) {}
+                                            .fillMaxWidth((pt.percentage.toFloat() / 100f).coerceIn(0f, 1f))
+                                            .height(9.dp)
+                                            .background(
+                                                brush = Brush.horizontalGradient(barColors),
+                                                shape = RoundedCornerShape(999.dp)
+                                            )
+                                    )
                                 }
                             }
                             Text(
@@ -252,20 +278,27 @@ fun AnalyticsKpiCard(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    GlassCard(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(16.dp),
+        cornerRadius = 16.dp,
+        tier = GlassTier.CARD,
+        accentColor = color
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = color.copy(alpha = 0.15f),
-                modifier = Modifier.size(36.dp)
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .glassSurface(
+                        shape = RoundedCornerShape(11.dp),
+                        cornerRadiusDp = 11.dp,
+                        tier = GlassTier.ACCENT,
+                        accentColor = color,
+                        shadowElevation = 0.dp
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-                }
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(

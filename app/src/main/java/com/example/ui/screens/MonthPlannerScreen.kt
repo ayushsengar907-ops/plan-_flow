@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,25 +16,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,8 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,7 +49,12 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.PlannerColumn
 import com.example.data.model.PlannerDefaults
 import com.example.data.model.PlannerTask
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassDialog
+import com.example.ui.components.GlassPill
+import com.example.ui.components.GlassTier
 import com.example.ui.components.ProductivityPieChart
+import com.example.ui.components.glassSurface
 import com.example.ui.viewmodel.PlannerViewModel
 import java.util.Calendar
 import java.util.Locale
@@ -111,6 +107,9 @@ fun MonthPlannerScreen(
     val tasksInMonth = remember(allTasks, monthPrefix) {
         allTasks.filter { it.date.startsWith(monthPrefix) }
     }
+    val tasksByDateInMonth = remember(tasksInMonth) {
+        tasksInMonth.groupBy { it.date }
+    }
 
     LazyColumn(
         modifier = modifier
@@ -121,56 +120,71 @@ fun MonthPlannerScreen(
     ) {
         // Month Header
         item {
-            Column(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                shape = RoundedCornerShape(18.dp),
+                cornerRadius = 18.dp,
+                tier = GlassTier.CHROME
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(
-                        text = "${tasksInMonth.size} tasks planned this month",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TextButton(onClick = { viewModel.jumpToToday() }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Text(
-                            text = "This Month",
+                            text = "${tasksInMonth.size} tasks planned this month",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
-                            softWrap = false
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        GlassPill(
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            isSelected = true,
+                            modifier = Modifier.clickable { viewModel.jumpToToday() }
+                        ) {
+                            Text(
+                                text = "This Month",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    IconButton(onClick = { viewModel.previousMonth() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous Month")
-                    }
-                    Text(
-                        text = displayMonthYearStr,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 4.dp)
-                    )
-                    IconButton(onClick = { viewModel.nextMonth() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next Month")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        IconButton(onClick = { viewModel.previousMonth() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous Month")
+                        }
+                        Text(
+                            text = displayMonthYearStr,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 4.dp)
+                        )
+                        IconButton(onClick = { viewModel.nextMonth() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next Month")
+                        }
                     }
                 }
             }
@@ -201,30 +215,40 @@ fun MonthPlannerScreen(
                 items(maxDaysInMonth) { dayIndex ->
                     val dayNum = dayIndex + 1
                     val dayDateStr = String.format(Locale.US, "%04d-%02d-%02d", currentYear, currentMonth + 1, dayNum)
-                    val tasksOnDay = tasksInMonth.filter { it.date == dayDateStr }
+                    val tasksOnDay = tasksByDateInMonth[dayDateStr].orEmpty()
                     val completed = tasksOnDay.count { it.isCompleted }
                     val isSelected = selectedDayNumber == dayNum
 
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primary
-                        else if (tasksOnDay.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    Box(
                         modifier = Modifier
+                            .width(52.dp)
+                            .glassSurface(
+                                shape = RoundedCornerShape(14.dp),
+                                cornerRadiusDp = 14.dp,
+                                tier = when {
+                                    isSelected -> GlassTier.ACCENT
+                                    tasksOnDay.isNotEmpty() -> GlassTier.CARD
+                                    else -> GlassTier.NESTED
+                                },
+                                accentColor = if (isSelected || tasksOnDay.isNotEmpty()) MaterialTheme.colorScheme.primary else null,
+                                isSelected = isSelected,
+                                shadowElevation = if (isSelected) 5.dp else 1.dp
+                            )
                             .clickable {
                                 viewModel.selectDate(currentYear, currentMonth, dayNum)
                             }
-                            .width(52.dp)
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(vertical = 8.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 9.dp)
                         ) {
                             Text(
                                 text = dayNum.toString(),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                             if (tasksOnDay.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(2.dp))
@@ -232,7 +256,8 @@ fun MonthPlannerScreen(
                                     text = "$completed/${tasksOnDay.size}",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 9.sp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -244,12 +269,13 @@ fun MonthPlannerScreen(
         // Columns for Selected Date in Month
         item {
             val selectedDateStr = String.format(Locale.US, "%04d-%02d-%02d", currentYear, currentMonth + 1, selectedDayNumber)
-            val tasksOnSelectedDate = tasksInMonth.filter { it.date == selectedDateStr }
+            val tasksOnSelectedDate = tasksByDateInMonth[selectedDateStr].orEmpty()
 
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                shape = RoundedCornerShape(18.dp),
+                cornerRadius = 18.dp,
+                tier = GlassTier.CARD
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -354,9 +380,15 @@ fun AddMonthTaskDialog(
     var priority by remember { mutableStateOf("medium") }
     val priorities = listOf("low" to "Low", "medium" to "Medium", "high" to "High")
 
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Task for $dayName", fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                "Add Task for $dayName",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -364,6 +396,7 @@ fun AddMonthTaskDialog(
                     onValueChange = { title = it },
                     label = { Text("Task description") },
                     placeholder = { Text("e.g. Prepare monthly review") },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().testTag("input_month_task_title"),
                     singleLine = true
                 )
@@ -373,16 +406,18 @@ fun AddMonthTaskDialog(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(availableColumns) { col ->
                             val isSelected = selectedCol?.id == col.id
-                            Surface(
+                            GlassPill(
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                isSelected = isSelected,
                                 modifier = Modifier.clickable { selectedCol = col }
                             ) {
                                 Text(
                                     text = col.title,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -393,16 +428,18 @@ fun AddMonthTaskDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     priorities.forEach { (key, label) ->
                         val isSelected = priority == key
-                        Surface(
+                        GlassPill(
                             shape = RoundedCornerShape(14.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant,
+                            accentColor = MaterialTheme.colorScheme.secondary,
+                            isSelected = isSelected,
                             modifier = Modifier.clickable { priority = key }
                         ) {
                             Text(
                                 text = label,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (isSelected) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurface
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -421,6 +458,7 @@ fun AddMonthTaskDialog(
                         )
                     }
                 },
+                shape = RoundedCornerShape(12.dp),
                 enabled = title.isNotBlank()
             ) {
                 Text("Add Task")
@@ -440,13 +478,16 @@ fun MonthTaskRow(
     onToggle: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onToggle() },
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp
+            .glassSurface(
+                shape = RoundedCornerShape(14.dp),
+                cornerRadiusDp = 14.dp,
+                tier = GlassTier.NESTED,
+                shadowElevation = 1.dp
+            )
+            .clickable { onToggle() }
     ) {
         Row(
             modifier = Modifier

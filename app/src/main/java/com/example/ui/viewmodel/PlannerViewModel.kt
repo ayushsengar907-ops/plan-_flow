@@ -269,15 +269,16 @@ class PlannerViewModel(
         cal.set(Calendar.SECOND, 0)
         cal.set(Calendar.MILLISECOND, 0)
 
+        val tasksByDate = allTasks.groupBy { it.date }
         val todayStr = dateFormat.format(Date())
-        val daysList = mutableListOf<DayProductivityData>()
+        val daysList = ArrayList<DayProductivityData>(7)
 
         for (i in 0 until 7) {
             val dateStr = dateFormat.format(cal.time)
             val shortDay = shortDayFormat.format(cal.time)
             val fullDay = dayNameFormat.format(cal.time)
 
-            val tasksForDay = allTasks.filter { it.date == dateStr }
+            val tasksForDay = tasksByDate[dateStr].orEmpty()
             val total = tasksForDay.size
             val completed = tasksForDay.count { it.isCompleted }
 
@@ -301,11 +302,16 @@ class PlannerViewModel(
         val currentMonth = currentCal.get(Calendar.MONTH) + 1
         val monthPrefix = String.format(Locale.US, "%04d-%02d", currentYear, currentMonth)
 
-        val monthTasks = allTasks.filter { it.date.startsWith(monthPrefix) }
-        val completed = monthTasks.count { it.isCompleted }
-        val pending = monthTasks.size - completed
+        var total = 0
+        var completed = 0
+        for (task in allTasks) {
+            if (task.date.startsWith(monthPrefix)) {
+                total++
+                if (task.isCompleted) completed++
+            }
+        }
 
-        if (monthTasks.isEmpty()) {
+        if (total == 0) {
             return listOf(
                 PieSliceData("Completed", 0f, Color(0xFF10B981)),
                 PieSliceData("Pending", 0f, Color(0xFFF59E0B))
@@ -314,23 +320,32 @@ class PlannerViewModel(
 
         return listOf(
             PieSliceData("Completed", completed.toFloat(), Color(0xFF10B981)),
-            PieSliceData("Pending", pending.toFloat(), Color(0xFFF59E0B))
+            PieSliceData("Pending", (total - completed).toFloat(), Color(0xFFF59E0B))
         )
     }
 
     // Yearly 12-month trend points (Jan - Dec)
     fun getYearlyProductivityData(allTasks: List<PlannerTask>, currentCal: Calendar): List<MonthProductivityPoint> {
         val selectedYear = currentCal.get(Calendar.YEAR)
+        val yearPrefix = "$selectedYear-"
+        val monthTotals = IntArray(12)
+        val monthCompleted = IntArray(12)
+
+        for (task in allTasks) {
+            if (task.date.startsWith(yearPrefix) && task.date.length >= 7) {
+                val monthIdx = task.date.substring(5, 7).toIntOrNull()?.minus(1) ?: -1
+                if (monthIdx in 0..11) {
+                    monthTotals[monthIdx]++
+                    if (task.isCompleted) monthCompleted[monthIdx]++
+                }
+            }
+        }
+
         val monthLabels = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
         return monthLabels.mapIndexed { idx, label ->
-            val monthNum = idx + 1
-            val prefix = String.format(Locale.US, "%04d-%02d", selectedYear, monthNum)
-            val tasksInMonth = allTasks.filter { it.date.startsWith(prefix) }
-            val total = tasksInMonth.size
-            val completed = tasksInMonth.count { it.isCompleted }
+            val total = monthTotals[idx]
+            val completed = monthCompleted[idx]
             val pct = if (total > 0) ((completed.toFloat() / total) * 100).toInt() else 0
-
             MonthProductivityPoint(
                 monthLabel = label,
                 percentage = pct,

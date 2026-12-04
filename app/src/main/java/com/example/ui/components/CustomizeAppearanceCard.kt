@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import android.os.Build
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,11 +24,8 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -64,32 +60,36 @@ fun CustomizeAppearanceCard(
         }
     }
 
-    Card(
+    GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("customize_appearance_card"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
+        shape = RoundedCornerShape(18.dp),
+        cornerRadius = 18.dp,
+        tier = GlassTier.CARD
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(44.dp)
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .glassSurface(
+                            shape = CircleShape,
+                            cornerRadiusDp = 22.dp,
+                            tier = GlassTier.ACCENT,
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            shadowElevation = 0.dp
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Palette,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Palette,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -129,10 +129,11 @@ fun CustomizeAppearanceCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Live Appearance Preview
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            GlassCard(
+                shape = RoundedCornerShape(15.dp),
+                cornerRadius = 15.dp,
+                tier = GlassTier.NESTED,
+                accentColor = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("appearance_live_preview")
@@ -149,14 +150,15 @@ fun CustomizeAppearanceCard(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
+                        GlassPill(
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            isSelected = true
                         ) {
                             Text(
                                 text = "${appearance.themeMode.label} • ${appearance.colorPalette.label}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -197,25 +199,18 @@ fun CustomizeAppearanceCard(
                         AppThemeMode.LIGHT -> Icons.Default.LightMode
                         AppThemeMode.DARK -> Icons.Default.DarkMode
                     }
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        },
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            }
-                        ),
+                    Box(
                         modifier = Modifier
                             .weight(1f)
                             .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(12.dp))
+                            .glassSurface(
+                                shape = RoundedCornerShape(13.dp),
+                                cornerRadiusDp = 13.dp,
+                                tier = if (isSelected) GlassTier.ACCENT else GlassTier.NESTED,
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                isSelected = isSelected,
+                                shadowElevation = if (isSelected) 4.dp else 1.dp
+                            )
                             .clickable(role = Role.RadioButton) {
                                 onUpdateAppearance(appearance.copy(themeMode = mode))
                             }
@@ -223,7 +218,8 @@ fun CustomizeAppearanceCard(
                                 selected = isSelected
                                 contentDescription = "Theme mode ${mode.label}"
                             }
-                            .testTag("theme_mode_${mode.name}")
+                            .testTag("theme_mode_${mode.name}"),
+                        contentAlignment = Alignment.Center
                     ) {
                         Column(
                             modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
@@ -234,7 +230,7 @@ fun CustomizeAppearanceCard(
                                 imageVector = icon,
                                 contentDescription = null,
                                 tint = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
@@ -245,7 +241,7 @@ fun CustomizeAppearanceCard(
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 }
@@ -276,24 +272,17 @@ fun CustomizeAppearanceCard(
                     } else {
                         Color(palette.swatchHex)
                     }
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        },
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            }
-                        ),
+                    Box(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(14.dp))
+                            .glassSurface(
+                                shape = RoundedCornerShape(14.dp),
+                                cornerRadiusDp = 14.dp,
+                                tier = if (isSelected) GlassTier.ACCENT else GlassTier.NESTED,
+                                accentColor = swatchColor,
+                                isSelected = isSelected,
+                                shadowElevation = if (isSelected) 4.dp else 1.dp
+                            )
                             .clickable(role = Role.RadioButton) {
                                 onUpdateAppearance(appearance.copy(colorPalette = palette))
                             }
@@ -329,7 +318,7 @@ fun CustomizeAppearanceCard(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 }
@@ -356,24 +345,17 @@ fun CustomizeAppearanceCard(
                 items(AppFontStyle.entries, key = { it.name }) { fontStyle ->
                     val isSelected = appearance.fontStyle == fontStyle
                     val previewFamily = remember(fontStyle) { fontFamilyFor(fontStyle) }
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        },
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            }
-                        ),
+                    Box(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(14.dp))
+                            .glassSurface(
+                                shape = RoundedCornerShape(14.dp),
+                                cornerRadiusDp = 14.dp,
+                                tier = if (isSelected) GlassTier.ACCENT else GlassTier.NESTED,
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                isSelected = isSelected,
+                                shadowElevation = if (isSelected) 4.dp else 1.dp
+                            )
                             .clickable(role = Role.RadioButton) {
                                 onUpdateAppearance(appearance.copy(fontStyle = fontStyle))
                             }
@@ -394,7 +376,7 @@ fun CustomizeAppearanceCard(
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 }
@@ -404,11 +386,7 @@ fun CustomizeAppearanceCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontFamily = previewFamily
                                 ),
-                                color = if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }

@@ -7,6 +7,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,14 +27,11 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +48,10 @@ import androidx.core.content.ContextCompat
 import com.example.notification.NotificationType
 import com.example.notification.PlannerNotificationManager
 import com.example.ui.components.CustomizeAppearanceCard
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassPill
+import com.example.ui.components.GlassTier
+import com.example.ui.components.glassSurface
 import com.example.ui.theme.AppearanceSettings
 
 @Composable
@@ -99,16 +101,25 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Text(
-                text = "Settings & Preferences",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Personalize appearance, automated notifications, and local storage",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                cornerRadius = 18.dp,
+                tier = GlassTier.CHROME
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Text(
+                        text = "Settings & Preferences",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Personalize appearance, automated notifications, and local storage",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
 
         // Customize Appearance Card
@@ -121,30 +132,35 @@ fun SettingsScreen(
 
         // On-Device Local Storage Card
         item {
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                )
+                shape = RoundedCornerShape(18.dp),
+                cornerRadius = 18.dp,
+                tier = GlassTier.CARD,
+                accentColor = Color(0xFF10B981)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF10B981).copy(alpha = 0.18f),
-                            modifier = Modifier.size(44.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .glassSurface(
+                                    shape = CircleShape,
+                                    cornerRadiusDp = 22.dp,
+                                    tier = GlassTier.ACCENT,
+                                    accentColor = Color(0xFF10B981),
+                                    shadowElevation = 0.dp
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = Color(0xFF10B981)
-                                )
-                            }
+                            Icon(
+                                Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = Color(0xFF10B981)
+                            )
                         }
 
                         Spacer(modifier = Modifier.width(12.dp))
@@ -176,30 +192,35 @@ fun SettingsScreen(
 
         // Automated Reminders Card
         item {
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                )
+                shape = RoundedCornerShape(18.dp),
+                cornerRadius = 18.dp,
+                tier = GlassTier.CARD,
+                accentColor = MaterialTheme.colorScheme.secondary
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier.size(44.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .glassSurface(
+                                    shape = CircleShape,
+                                    cornerRadiusDp = 22.dp,
+                                    tier = GlassTier.ACCENT,
+                                    accentColor = MaterialTheme.colorScheme.secondary,
+                                    shadowElevation = 0.dp
+                                ),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    Icons.Default.NotificationsActive,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
+                            Icon(
+                                Icons.Default.NotificationsActive,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
                         }
 
                         Spacer(modifier = Modifier.width(12.dp))
@@ -336,10 +357,15 @@ fun NotificationItemRow(
     onCheckedChange: (Boolean) -> Unit,
     onTestTrigger: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glassSurface(
+                shape = RoundedCornerShape(14.dp),
+                cornerRadiusDp = 14.dp,
+                tier = GlassTier.NESTED,
+                shadowElevation = 1.dp
+            )
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
@@ -357,13 +383,24 @@ fun NotificationItemRow(
                     modifier = Modifier.testTag(switchTestTag)
                 )
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            OutlinedButton(
-                onClick = onTestTrigger,
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.align(Alignment.End).testTag("test_${title.take(10)}")
+            Spacer(modifier = Modifier.height(8.dp))
+            GlassPill(
+                shape = RoundedCornerShape(10.dp),
+                accentColor = MaterialTheme.colorScheme.primary,
+                isSelected = true,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .minimumInteractiveComponentSize()
+                    .clickable { onTestTrigger() }
+                    .testTag("test_${title.take(10)}")
             ) {
-                Text("Test Notification Now", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    text = "Test Notification Now",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                )
             }
         }
     }

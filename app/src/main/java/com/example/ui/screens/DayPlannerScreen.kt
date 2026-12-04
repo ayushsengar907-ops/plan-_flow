@@ -3,6 +3,8 @@ package com.example.ui.screens
 import android.app.DatePickerDialog
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,22 +37,16 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Today
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -72,6 +69,12 @@ import com.example.data.model.PlannerColumn
 import com.example.data.model.PlannerDefaults
 import com.example.data.model.PlannerTask
 import com.example.data.model.ProductivityRemarkHelper
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassDialog
+import com.example.ui.components.GlassPill
+import com.example.ui.components.GlassTier
+import com.example.ui.components.glassBadgeSurface
+import com.example.ui.components.glassSurface
 import com.example.ui.viewmodel.PlannerViewModel
 import java.util.Calendar
 
@@ -204,12 +207,12 @@ fun DayPlannerScreen(
                         }
 
                         // Storage save status badge
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0xFF10B981).copy(alpha = 0.15f)
+                        GlassPill(
+                            accentColor = Color(0xFF10B981),
+                            isSelected = true
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -234,26 +237,39 @@ fun DayPlannerScreen(
                 // If earlier days have unfinished tasks, show a quick rollover reminder card
                 if (unfinishedEarlierTasks.isNotEmpty()) {
                     item {
-                        Card(
+                        GlassCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { showRolloverDialog = true }
                                 .testTag("card_rollover_tasks"),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                            ),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(16.dp),
+                            cornerRadius = 16.dp,
+                            tier = GlassTier.ACCENT,
+                            accentColor = MaterialTheme.colorScheme.secondary
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    Icons.Default.History,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .glassSurface(
+                                            shape = CircleShape,
+                                            cornerRadiusDp = 17.dp,
+                                            tier = GlassTier.NESTED,
+                                            accentColor = MaterialTheme.colorScheme.secondary,
+                                            shadowElevation = 0.dp
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Default.History,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -326,38 +342,49 @@ fun DayPlannerScreen(
 
                 // Automated button: 1 tap immediately adds the next numbered column (Slot 6, Slot 7, etc.)
                 item {
-                    OutlinedButton(
-                        onClick = { viewModel.addNextColumn() },
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
+                            .glassSurface(
+                                shape = RoundedCornerShape(16.dp),
+                                cornerRadiusDp = 16.dp,
+                                tier = GlassTier.NESTED,
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                isSelected = true,
+                                shadowElevation = 3.dp
+                            )
+                            .clickable { viewModel.addNextColumn() }
                             .testTag("btn_add_slot_column"),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.primary
-                        )
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Add Slot $nextAutoSlotNumber (New Column)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Add Slot $nextAutoSlotNumber (New Column)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
 
                 // Previous Done Activities Section
                 item {
-                    Card(
+                    GlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
                             .testTag("card_previous_done_activities"),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                        )
+                        shape = RoundedCornerShape(18.dp),
+                        cornerRadius = 18.dp,
+                        tier = GlassTier.CARD
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(
@@ -371,19 +398,24 @@ fun DayPlannerScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = Color(0xFF10B981).copy(alpha = 0.18f),
-                                        modifier = Modifier.size(34.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .glassSurface(
+                                                shape = CircleShape,
+                                                cornerRadiusDp = 18.dp,
+                                                tier = GlassTier.ACCENT,
+                                                accentColor = Color(0xFF10B981),
+                                                shadowElevation = 0.dp
+                                            ),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                Icons.Default.CheckCircle,
-                                                contentDescription = null,
-                                                tint = Color(0xFF10B981),
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                        }
+                                        Icon(
+                                            Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = Color(0xFF10B981),
+                                            modifier = Modifier.size(20.dp)
+                                        )
                                     }
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Column {
@@ -502,12 +534,6 @@ fun DaySlotCard(
     val isCompleted = slot.task?.isCompleted == true
     val hasTask = slot.task != null && slot.task.title.isNotBlank()
 
-    val cardBg by animateColorAsState(
-        if (isCompleted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        else MaterialTheme.colorScheme.surface,
-        label = "slot_bg"
-    )
-
     val accentColor = remember(slot.column.colorHex) {
         try {
             Color(android.graphics.Color.parseColor(slot.column.colorHex))
@@ -516,43 +542,47 @@ fun DaySlotCard(
         }
     }
 
-    Card(
+    val badgeTint by animateColorAsState(
+        if (isCompleted) MaterialTheme.colorScheme.outlineVariant else accentColor,
+        label = "slot_badge_tint"
+    )
+
+    GlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
             .clickable { onSlotClicked() }
             .testTag("day_slot_${slot.slotNumber}"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isCompleted) 1.dp else 2.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            1.5.dp,
-            if (isCompleted) Color.Transparent
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-        )
+        shape = RoundedCornerShape(18.dp),
+        cornerRadius = 18.dp,
+        tier = if (isCompleted) GlassTier.NESTED else GlassTier.CARD,
+        accentColor = if (isCompleted) null else accentColor
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Column header strip with name & delete-column option
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 10.dp, top = 8.dp),
+                    .padding(start = 14.dp, end = 10.dp, top = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = slot.column.title,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor
-                )
+                GlassPill(
+                    accentColor = accentColor,
+                    isSelected = !isCompleted
+                ) {
+                    Text(
+                        text = slot.column.title,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
 
                 if (canDeleteColumn) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                    GlassPill(
+                        accentColor = MaterialTheme.colorScheme.error,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
                             .clickable { onDeleteColumn() }
                             .testTag("delete_column_${slot.slotNumber}")
                     ) {
@@ -582,23 +612,26 @@ fun DaySlotCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp),
+                    .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left: Number Badge like "1.", "2.", "3.", "4."
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isCompleted) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f) else accentColor.copy(alpha = 0.18f),
-                    modifier = Modifier.size(38.dp)
+                // Left: Frosted Glass Number Badge like "1.", "2.", "3.", "4."
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .glassBadgeSurface(
+                            cornerRadiusDp = 11.dp,
+                            accentColor = badgeTint,
+                            isAccent = !isCompleted
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "${slot.slotNumber}.",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else accentColor
-                        )
-                    }
+                    Text(
+                        text = "${slot.slotNumber}.",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else accentColor
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(14.dp))
@@ -621,7 +654,7 @@ fun DaySlotCard(
                         Text(
                             text = "Task can added...",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                             fontWeight = FontWeight.Normal
                         )
                     }
@@ -656,7 +689,7 @@ fun DaySlotCard(
 
                 Spacer(modifier = Modifier.width(4.dp))
 
-                // Right: Prominent Check Option Box [✓] with 48dp touch target
+                // Right: Prominent Glass Check Option Box [✓] with 48dp touch target
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -665,24 +698,35 @@ fun DaySlotCard(
                         .testTag("checkbox_slot_${slot.slotNumber}"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isCompleted) accentColor else MaterialTheme.colorScheme.surface,
-                        border = androidx.compose.foundation.BorderStroke(
-                            2.dp,
-                            if (isCompleted) accentColor else MaterialTheme.colorScheme.outline
-                        ),
-                        modifier = Modifier.size(32.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .then(
+                                if (isCompleted) {
+                                    Modifier.background(
+                                        brush = Brush.linearGradient(
+                                            colors = listOf(accentColor, accentColor.copy(alpha = 0.78f))
+                                        ),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                } else {
+                                    Modifier.glassBadgeSurface(
+                                        cornerRadiusDp = 10.dp,
+                                        accentColor = accentColor,
+                                        isAccent = false,
+                                        borderWidth = 1.5.dp
+                                    )
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (isCompleted) {
-                                Icon(
-                                    Icons.Default.Check,
-                                    contentDescription = "Completed",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                        if (isCompleted) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = "Completed",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
                 }
@@ -699,11 +743,12 @@ fun EditSlotTaskDialog(
 ) {
     var text by remember { mutableStateOf(slot.task?.title ?: "") }
 
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
                 text = "Task for Slot ${slot.slotNumber}",
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
         },
@@ -719,7 +764,7 @@ fun EditSlotTaskDialog(
                     onValueChange = { text = it },
                     placeholder = { Text("e.g. Prepare meeting presentation") },
                     modifier = Modifier.fillMaxWidth().testTag("input_slot_task"),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     singleLine = false,
                     maxLines = 3
                 )
@@ -729,7 +774,7 @@ fun EditSlotTaskDialog(
             Button(
                 onClick = { onConfirm(text) },
                 enabled = text.isNotBlank(),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.testTag("confirm_slot_task_btn")
             ) {
                 Text("Save Task")
@@ -751,15 +796,21 @@ fun DayHeaderBar(
     onTodayClicked: () -> Unit,
     onCalendarClicked: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .glassSurface(
+                shape = RoundedCornerShape(18.dp),
+                cornerRadiusDp = 18.dp,
+                tier = GlassTier.CHROME,
+                shadowElevation = 4.dp
+            )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -799,24 +850,32 @@ fun DayHeaderBar(
                 IconButton(onClick = onCalendarClicked, modifier = Modifier.testTag("calendar_picker_btn")) {
                     Icon(Icons.Default.CalendarMonth, contentDescription = "Pick Calendar Date", tint = MaterialTheme.colorScheme.primary)
                 }
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.clickable { onTodayClicked() }.testTag("today_chip")
+                GlassPill(
+                    accentColor = MaterialTheme.colorScheme.secondary,
+                    isSelected = true,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable { onTodayClicked() }
+                        .testTag("today_chip")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Today, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Icon(
+                            Icons.Default.Today,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Today",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -838,16 +897,22 @@ fun BottomStatusBar(
         label = "status_progress"
     )
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 8.dp,
-        shadowElevation = 8.dp
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .glassSurface(
+                shape = RoundedCornerShape(18.dp),
+                cornerRadiusDp = 18.dp,
+                tier = GlassTier.CHROME,
+                accentColor = if (percentage == 100 && totalCount > 0) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                shadowElevation = 6.dp
+            )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -859,7 +924,7 @@ fun BottomStatusBar(
                         text = "$percentage% Done",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = if (percentage == 100 && totalCount > 0) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -870,13 +935,13 @@ fun BottomStatusBar(
                 }
 
                 if (percentage == 100 && totalCount > 0) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF10B981).copy(alpha = 0.15f)
+                    GlassPill(
+                        accentColor = Color(0xFF10B981),
+                        isSelected = true
                     ) {
                         Text(
                             text = "\uD83C\uDFC6 Goal Reached",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF10B981)
@@ -885,19 +950,36 @@ fun BottomStatusBar(
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(7.dp))
 
-            LinearProgressIndicator(
-                progress = { animatedProgress },
+            // Frosted Glass Progress Track & Luminous Fill
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = if (percentage == 100) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-            )
+                    .height(9.dp)
+                    .glassSurface(
+                        shape = RoundedCornerShape(999.dp),
+                        cornerRadiusDp = 999.dp,
+                        tier = GlassTier.NESTED,
+                        shadowElevation = 0.dp
+                    )
+            ) {
+                if (animatedProgress > 0.005f) {
+                    val barStart = if (percentage == 100) Color(0xFF10B981) else MaterialTheme.colorScheme.primary
+                    val barEnd = if (percentage == 100) Color(0xFF34D399) else MaterialTheme.colorScheme.secondary
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(animatedProgress.coerceIn(0f, 1f))
+                            .height(9.dp)
+                            .background(
+                                brush = Brush.horizontalGradient(listOf(barStart, barEnd)),
+                                shape = RoundedCornerShape(999.dp)
+                            )
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(5.dp))
 
             Text(
                 text = remark,
@@ -918,14 +1000,15 @@ fun PreviousDoneActivityItem(
     onCopyToToday: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassSurface(
+                shape = RoundedCornerShape(14.dp),
+                cornerRadiusDp = 14.dp,
+                tier = GlassTier.NESTED,
+                shadowElevation = 1.dp
+            )
     ) {
         Row(
             modifier = Modifier
@@ -941,19 +1024,23 @@ fun PreviousDoneActivityItem(
                     .clickable { onToggle() },
                 contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF10B981),
-                    modifier = Modifier.size(26.dp)
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .background(
+                            brush = Brush.linearGradient(
+                                colors = listOf(Color(0xFF10B981), Color(0xFF059669))
+                            ),
+                            shape = RoundedCornerShape(8.dp)
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = "Completed",
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = "Completed",
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
 
@@ -969,14 +1056,12 @@ fun PreviousDoneActivityItem(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(3.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                    ) {
+                    GlassPill(shape = RoundedCornerShape(6.dp)) {
                         Text(
                             text = task.date,
                             style = MaterialTheme.typography.labelSmall,
@@ -986,9 +1071,10 @@ fun PreviousDoneActivityItem(
                         )
                     }
                     if (task.columnTitle.isNotBlank()) {
-                        Surface(
+                        GlassPill(
                             shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                            accentColor = MaterialTheme.colorScheme.primary,
+                            isSelected = true
                         ) {
                             Text(
                                 text = task.columnTitle,
@@ -1024,13 +1110,17 @@ fun RolloverTasksDialog(
     onDismiss: () -> Unit,
     onRollover: (PlannerTask) -> Unit
 ) {
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Unfinished Previous Activities", fontWeight = FontWeight.Bold)
+                Text(
+                    "Unfinished Previous Activities",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         text = {
@@ -1052,10 +1142,15 @@ fun RolloverTasksDialog(
                 ) {
                     items(tasks.size) { index ->
                         val task = tasks[index]
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            modifier = Modifier.fillMaxWidth()
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glassSurface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    cornerRadiusDp = 12.dp,
+                                    tier = GlassTier.NESTED,
+                                    shadowElevation = 0.dp
+                                )
                         ) {
                             Row(
                                 modifier = Modifier
@@ -1079,9 +1174,9 @@ fun RolloverTasksDialog(
 
                                 Button(
                                     onClick = { onRollover(task) },
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp)
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                    modifier = Modifier.height(34.dp)
                                 ) {
                                     Text("+ Today", fontSize = 11.sp)
                                 }

@@ -19,10 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,10 +69,11 @@ fun WeekBarChart(
         )
     }
 
-    Card(
+    GlassCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(18.dp),
+        cornerRadius = 18.dp,
+        tier = GlassTier.CARD
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -94,12 +92,14 @@ fun WeekBarChart(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                val totalComp = days.sumOf { it.completedCount }
-                val totalAll = days.sumOf { it.totalCount }
-                val weekPct = if (totalAll > 0) ((totalComp.toFloat() / totalAll) * 100).toInt() else 0
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                val weekPct = remember(days) {
+                    val totalComp = days.sumOf { it.completedCount }
+                    val totalAll = days.sumOf { it.totalCount }
+                    if (totalAll > 0) ((totalComp.toFloat() / totalAll) * 100).toInt() else 0
+                }
+                GlassPill(
+                    accentColor = MaterialTheme.colorScheme.primary,
+                    isSelected = true
                 ) {
                     Text(
                         text = "$weekPct% Avg",
@@ -108,7 +108,7 @@ fun WeekBarChart(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -195,11 +195,24 @@ fun WeekBarChart(
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .background(
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary
-                                    else if (day.isToday) MaterialTheme.colorScheme.primaryContainer
-                                    else Color.Transparent,
-                                    shape = CircleShape
+                                .then(
+                                    when {
+                                        isSelected -> Modifier.background(
+                                            brush = Brush.linearGradient(
+                                                listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                                            ),
+                                            shape = CircleShape
+                                        )
+                                        day.isToday -> Modifier.glassSurface(
+                                            shape = CircleShape,
+                                            cornerRadiusDp = 16.dp,
+                                            tier = GlassTier.ACCENT,
+                                            accentColor = MaterialTheme.colorScheme.primary,
+                                            isSelected = true,
+                                            shadowElevation = 0.dp
+                                        )
+                                        else -> Modifier
+                                    }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -211,7 +224,7 @@ fun WeekBarChart(
                                 softWrap = false,
                                 fontWeight = if (isSelected || day.isToday) FontWeight.Bold else FontWeight.Normal,
                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                else if (day.isToday) MaterialTheme.colorScheme.onPrimaryContainer
+                                else if (day.isToday) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -242,10 +255,11 @@ fun ProductivityPieChart(
         animProgress.animateTo(1f, animationSpec = tween(900, easing = FastOutSlowInEasing))
     }
 
-    Card(
+    GlassCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(18.dp),
+        cornerRadius = 18.dp,
+        tier = GlassTier.CARD
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -373,10 +387,11 @@ fun YearlyLineGraph(
         animProgress.animateTo(1f, animationSpec = tween(1000, easing = FastOutSlowInEasing))
     }
 
-    Card(
+    GlassCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(18.dp),
+        cornerRadius = 18.dp,
+        tier = GlassTier.CARD
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
@@ -396,9 +411,9 @@ fun YearlyLineGraph(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 val avgPct = if (dataPoints.isNotEmpty()) dataPoints.map { it.percentage }.average().toInt() else 0
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer
+                GlassPill(
+                    accentColor = MaterialTheme.colorScheme.tertiary,
+                    isSelected = true
                 ) {
                     Text(
                         text = "$avgPct% Yearly Avg",
@@ -407,7 +422,7 @@ fun YearlyLineGraph(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                 }
             }
@@ -417,9 +432,11 @@ fun YearlyLineGraph(
             val lineColor = MaterialTheme.colorScheme.primary
             val dotHaloColor = MaterialTheme.colorScheme.surface
             val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-            val fillGradient = Brush.verticalGradient(
-                colors = listOf(lineColor.copy(alpha = 0.35f), Color.Transparent)
-            )
+            val fillGradient = remember(lineColor) {
+                Brush.verticalGradient(
+                    colors = listOf(lineColor.copy(alpha = 0.35f), Color.Transparent)
+                )
+            }
 
             Box(
                 modifier = Modifier

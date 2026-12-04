@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,8 +21,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -29,26 +32,24 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -60,7 +61,13 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.PlannerColumn
 import com.example.data.model.PlannerDefaults
 import com.example.data.model.PlannerTask
+import com.example.ui.components.GlassCard
+import com.example.ui.components.GlassDialog
+import com.example.ui.components.GlassPill
+import com.example.ui.components.GlassTier
 import com.example.ui.components.WeekBarChart
+import com.example.ui.components.glassBadgeSurface
+import com.example.ui.components.glassSurface
 import com.example.ui.viewmodel.PlannerViewModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -119,6 +126,11 @@ fun WeekPlannerScreen(
         viewModel.getWeekProductivityData(allTasks, selectedCal)
     }
 
+    val tasksByDate = remember(allTasks) {
+        allTasks.groupBy { it.date }
+    }
+    val todayStr = remember { dateFormat.format(Date()) }
+
     // Effective slot columns
     val effectiveColumns = remember(columns) {
         if (columns.isNotEmpty()) columns else PlannerDefaults.defaultColumnTitles.mapIndexed { idx, (title, color) ->
@@ -147,75 +159,88 @@ fun WeekPlannerScreen(
         ) {
             // Week Header with wrap-proof Navigation & "This Week" action
             item {
-                Column(
+                GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    shape = RoundedCornerShape(18.dp),
+                    cornerRadius = 18.dp,
+                    tier = GlassTier.CHROME
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Text(
-                            text = "Weekly Schedule & Productivity",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        TextButton(
-                            onClick = { viewModel.jumpToToday() },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            modifier = Modifier.testTag("btn_this_week")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "This Week",
+                                text = "Weekly Schedule & Productivity",
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
-                                softWrap = false
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            GlassPill(
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                isSelected = true,
+                                modifier = Modifier
+                                    .clickable { viewModel.jumpToToday() }
+                                    .testTag("btn_this_week")
+                            ) {
+                                Text(
+                                    text = "This Week",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                         }
-                    }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        IconButton(
-                            onClick = {
-                                val cal = selectedCal.clone() as Calendar
-                                cal.add(Calendar.WEEK_OF_YEAR, -1)
-                                viewModel.selectDate(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
-                            },
-                            modifier = Modifier.testTag("prev_week_btn")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous Week")
-                        }
-                        Text(
-                            text = "$weekStartDateStr – $weekEndDateStr, $weekYearStr",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 4.dp)
-                        )
-                        IconButton(
-                            onClick = {
-                                val cal = selectedCal.clone() as Calendar
-                                cal.add(Calendar.WEEK_OF_YEAR, 1)
-                                viewModel.selectDate(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
-                            },
-                            modifier = Modifier.testTag("next_week_btn")
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next Week")
+                            IconButton(
+                                onClick = {
+                                    val cal = selectedCal.clone() as Calendar
+                                    cal.add(Calendar.WEEK_OF_YEAR, -1)
+                                    viewModel.selectDate(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
+                                },
+                                modifier = Modifier.testTag("prev_week_btn")
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous Week")
+                            }
+                            Text(
+                                text = "$weekStartDateStr – $weekEndDateStr, $weekYearStr",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 4.dp)
+                            )
+                            IconButton(
+                                onClick = {
+                                    val cal = selectedCal.clone() as Calendar
+                                    cal.add(Calendar.WEEK_OF_YEAR, 1)
+                                    viewModel.selectDate(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
+                                },
+                                modifier = Modifier.testTag("next_week_btn")
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Next Week")
+                            }
                         }
                     }
                 }
@@ -275,11 +300,10 @@ fun WeekPlannerScreen(
                         items = weekDays,
                         key = { _, dayCal -> dateFormat.format(dayCal.time) }
                     ) { index, dayCal ->
-                        val dateStr = dateFormat.format(dayCal.time)
-                        val dayName = fullDayFormat.format(dayCal.time)
-                        val dayDateDisplay = displayRangeFormat.format(dayCal.time)
-                        val tasksForThisDay = allTasks.filter { it.date == dateStr }
-                        val todayStr = dateFormat.format(Date())
+                        val dateStr = remember(dayCal) { dateFormat.format(dayCal.time) }
+                        val dayName = remember(dayCal) { fullDayFormat.format(dayCal.time) }
+                        val dayDateDisplay = remember(dayCal) { displayRangeFormat.format(dayCal.time) }
+                        val tasksForThisDay = tasksByDate[dateStr].orEmpty()
 
                         WeekDayColumnCard(
                             dayName = dayName,
@@ -358,18 +382,22 @@ fun WeekDayColumnCard(
     val completedCount = tasks.count { it.isCompleted }
     val pct = if (totalTasksCount > 0) ((completedCount.toFloat() / totalTasksCount) * 100).toInt() else 0
 
-    val headerColor = if (isToday) MaterialTheme.colorScheme.primaryContainer
-    else if (isSelected) MaterialTheme.colorScheme.secondaryContainer
-    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+    val headerAccent: Color? = when {
+        isToday -> MaterialTheme.colorScheme.primary
+        isSelected -> MaterialTheme.colorScheme.secondary
+        else -> null
+    }
 
-    Card(
+    GlassCard(
         modifier = modifier
             .width(296.dp)
             .fillMaxHeight()
             .testTag("week_day_card_$dayName"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(18.dp),
+        cornerRadius = 18.dp,
+        tier = if (isToday || isSelected) GlassTier.ACCENT else GlassTier.CARD,
+        accentColor = headerAccent,
+        isSelected = isToday
     ) {
         Column(
             modifier = Modifier
@@ -377,10 +405,17 @@ fun WeekDayColumnCard(
                 .padding(12.dp)
         ) {
             // Day Header
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = headerColor,
-                modifier = Modifier.fillMaxWidth()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassSurface(
+                        shape = RoundedCornerShape(13.dp),
+                        cornerRadiusDp = 13.dp,
+                        tier = if (isToday || isSelected) GlassTier.ACCENT else GlassTier.NESTED,
+                        accentColor = headerAccent,
+                        isSelected = isToday || isSelected,
+                        shadowElevation = 0.dp
+                    )
             ) {
                 Row(
                     modifier = Modifier
@@ -408,13 +443,14 @@ fun WeekDayColumnCard(
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    Surface(
+                    GlassPill(
                         shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                        accentColor = if (pct == 100 && totalTasksCount > 0) Color(0xFF10B981) else MaterialTheme.colorScheme.primary,
+                        isSelected = pct == 100 && totalTasksCount > 0
                     ) {
                         Text(
                             text = "$pct%",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -427,43 +463,46 @@ fun WeekDayColumnCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Slots & Tasks List for this day with sketch-matching layout
-            LazyColumn(
+            // Slots & Tasks List using lightweight verticalScroll Column (avoids nested SubcomposeLayout inside LazyRow)
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Numbered slots: 1., 2., 3., 4., 5...
-                items(slotItems, key = { it.second.id }) { (slotNum, col, task) ->
-                    WeekSlotItemRow(
-                        slotNumber = slotNum,
-                        column = col,
-                        task = task,
-                        dayName = dayName,
-                        dateStr = dateStr,
-                        onSlotClick = { onOpenSlotDialog(col, task) },
-                        onToggle = {
-                            if (task != null) {
-                                onToggleTask(task)
-                            } else {
-                                onOpenSlotDialog(col, null)
+                slotItems.forEach { (slotNum, col, task) ->
+                    key(col.id) {
+                        WeekSlotItemRow(
+                            slotNumber = slotNum,
+                            column = col,
+                            task = task,
+                            dayName = dayName,
+                            dateStr = dateStr,
+                            onSlotClick = { onOpenSlotDialog(col, task) },
+                            onToggle = {
+                                if (task != null) {
+                                    onToggleTask(task)
+                                } else {
+                                    onOpenSlotDialog(col, null)
+                                }
+                            },
+                            onDelete = {
+                                task?.let { onDeleteTask(it) }
                             }
-                        },
-                        onDelete = {
-                            task?.let { onDeleteTask(it) }
-                        }
-                    )
+                        )
+                    }
                 }
 
-                // Any extra tasks for this day
                 if (extraTasks.isNotEmpty()) {
-                    items(extraTasks, key = { it.id }) { extraTask ->
-                        WeekExtraTaskRow(
-                            task = extraTask,
-                            onToggle = { onToggleTask(extraTask) },
-                            onDelete = { onDeleteTask(extraTask) }
-                        )
+                    extraTasks.forEach { extraTask ->
+                        key(extraTask.id) {
+                            WeekExtraTaskRow(
+                                task = extraTask,
+                                onToggle = { onToggleTask(extraTask) },
+                                onDelete = { onDeleteTask(extraTask) }
+                            )
+                        }
                     }
                 }
             }
@@ -516,12 +555,6 @@ fun WeekSlotItemRow(
     val isCompleted = task?.isCompleted == true
     val hasTask = task != null && task.title.isNotBlank()
 
-    val cardBg by animateColorAsState(
-        if (isCompleted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        else MaterialTheme.colorScheme.surface,
-        label = "week_slot_bg"
-    )
-
     val accentColor = remember(column.colorHex) {
         try {
             Color(android.graphics.Color.parseColor(column.colorHex))
@@ -530,15 +563,23 @@ fun WeekSlotItemRow(
         }
     }
 
-    Surface(
+    val badgeAccent by animateColorAsState(
+        if (isCompleted) MaterialTheme.colorScheme.outlineVariant else accentColor,
+        label = "week_slot_badge"
+    )
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .glassSurface(
+                shape = RoundedCornerShape(13.dp),
+                cornerRadiusDp = 13.dp,
+                tier = GlassTier.NESTED,
+                accentColor = if (isCompleted) null else accentColor,
+                shadowElevation = 1.dp
+            )
             .clickable { onSlotClick() }
-            .testTag("week_slot_${dayName}_$slotNumber"),
-        shape = RoundedCornerShape(12.dp),
-        color = cardBg,
-        tonalElevation = 1.dp
+            .testTag("week_slot_${dayName}_$slotNumber")
     ) {
         Row(
             modifier = Modifier
@@ -547,21 +588,24 @@ fun WeekSlotItemRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Number badge: 1., 2., 3., 4.
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = if (isCompleted) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f) else accentColor.copy(alpha = 0.16f),
-                modifier = Modifier.size(32.dp)
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .glassBadgeSurface(
+                        cornerRadiusDp = 9.dp,
+                        accentColor = badgeAccent,
+                        isAccent = !isCompleted
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "$slotNumber.",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
-                        color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else accentColor
-                    )
-                }
+                Text(
+                    text = "$slotNumber.",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    color = if (isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else accentColor
+                )
             }
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -582,7 +626,7 @@ fun WeekSlotItemRow(
                     Text(
                         text = "Task can added...",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -618,7 +662,7 @@ fun WeekSlotItemRow(
 
             Spacer(modifier = Modifier.width(4.dp))
 
-            // Prominent Check Option Box [✓] with 48dp minimum touch target
+            // Prominent Glass Check Option Box [✓]
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -627,24 +671,33 @@ fun WeekSlotItemRow(
                     .testTag("checkbox_week_${dayName}_slot_$slotNumber"),
                 contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (isCompleted) accentColor else MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(
-                        2.dp,
-                        if (isCompleted) accentColor else MaterialTheme.colorScheme.outline
-                    ),
-                    modifier = Modifier.size(26.dp)
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .then(
+                            if (isCompleted) {
+                                Modifier.background(
+                                    brush = Brush.linearGradient(listOf(accentColor, accentColor.copy(alpha = 0.78f))),
+                                    shape = RoundedCornerShape(8.dp)
+                                )
+                            } else {
+                                Modifier.glassBadgeSurface(
+                                    cornerRadiusDp = 8.dp,
+                                    accentColor = accentColor,
+                                    isAccent = false,
+                                    borderWidth = 1.5.dp
+                                )
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     if (isCompleted) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = "Completed",
-                                tint = Color.White,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = "Completed",
+                            tint = Color.White,
+                            modifier = Modifier.size(17.dp)
+                        )
                     }
                 }
             }
@@ -658,14 +711,16 @@ fun WeekExtraTaskRow(
     onToggle: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Surface(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .glassSurface(
+                shape = RoundedCornerShape(13.dp),
+                cornerRadiusDp = 13.dp,
+                tier = GlassTier.NESTED
+            )
             .clickable { onToggle() }
-            .testTag("week_extra_task_${task.id}"),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp
+            .testTag("week_extra_task_${task.id}")
     ) {
         Row(
             modifier = Modifier
@@ -681,24 +736,34 @@ fun WeekExtraTaskRow(
                     .testTag("checkbox_week_task_${task.id}"),
                 contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (task.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(
-                        2.dp,
-                        if (task.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                    ),
-                    modifier = Modifier.size(24.dp)
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .then(
+                            if (task.isCompleted) {
+                                Modifier.background(
+                                    brush = Brush.linearGradient(
+                                        listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
+                                    ),
+                                    shape = RoundedCornerShape(8.dp)
+                                )
+                            } else {
+                                Modifier.glassBadgeSurface(
+                                    cornerRadiusDp = 8.dp,
+                                    isAccent = false,
+                                    borderWidth = 1.5.dp
+                                )
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     if (task.isCompleted) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = "Completed",
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = "Completed",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
                     }
                 }
             }
@@ -738,11 +803,12 @@ fun WeekSlotTaskDialog(
 ) {
     var title by remember { mutableStateOf(existingTask?.title ?: "") }
 
-    AlertDialog(
+    GlassDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
                 text = if (existingTask != null) "Edit Task for $dayName" else "Add Task for $dayName",
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
         },
@@ -758,6 +824,7 @@ fun WeekSlotTaskDialog(
                     onValueChange = { title = it },
                     label = { Text("Task description") },
                     placeholder = { Text("e.g. Finish team slides") },
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().testTag("input_week_slot_task_title"),
                     singleLine = true
                 )
@@ -770,6 +837,7 @@ fun WeekSlotTaskDialog(
                         onConfirm(title.trim())
                     }
                 },
+                shape = RoundedCornerShape(12.dp),
                 enabled = title.isNotBlank()
             ) {
                 Text("Save")
