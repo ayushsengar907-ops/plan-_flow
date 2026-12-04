@@ -69,12 +69,15 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import java.awt.GraphicsEnvironment
+import java.io.File
 import com.example.data.repository.PlannerRepository
 import com.example.notification.DesktopNotificationManager
 import com.example.ui.components.GlassBackdrop
@@ -118,46 +121,82 @@ private fun loadWindowIconPainter(): BitmapPainter? {
     }.getOrNull()
 }
 
-fun main() = application {
-    val repository = remember { PlannerRepository() }
-    val appearanceStore = remember { AppearanceStore() }
-    val viewModel = remember { PlannerViewModel(repository) }
+private fun isChromeOsCrostini(): Boolean {
+    val osName = System.getProperty("os.name").orEmpty().lowercase()
+    if (!osName.contains("linux")) return false
+    return !System.getenv("SOMMELIER_VERSION").isNullOrBlank() ||
+        !System.getenv("CROS_USER_ID_HASH").isNullOrBlank() ||
+        File("/dev/.cros_milestone").exists() ||
+        File("/etc/apt/sources.list.d/cros.list").exists()
+}
 
-    LaunchedEffect(Unit) {
-        DesktopNotificationManager.scheduleAllReminders()
+private fun configureChromebookRenderDefaults() {
+    val overrideApi = System.getenv("PLANFLOW_RENDER_API")?.trim()?.takeIf { it.isNotEmpty() }
+    if (overrideApi != null && System.getProperty("skiko.renderApi") == null) {
+        System.setProperty("skiko.renderApi", overrideApi)
     }
-
-    var currentTab by remember { mutableStateOf(PlannerTab.DAY) }
-    var activeToast by remember { mutableStateOf<DesktopToastBanner?>(null) }
-
-    DisposableEffect(Unit) {
-        DesktopNotificationManager.onBannerNotify = { title, message ->
-            activeToast = DesktopToastBanner(System.currentTimeMillis(), title, message)
+    if (isChromeOsCrostini()) {
+        if (System.getProperty("skiko.renderApi") == null) {
+            System.setProperty("skiko.renderApi", "SOFTWARE")
         }
-        onDispose {
-            DesktopNotificationManager.onBannerNotify = null
-        }
-    }
-
-    LaunchedEffect(activeToast?.id) {
-        if (activeToast != null) {
-            delay(4500)
-            activeToast = null
+        if (System.getProperty("skiko.vsync.enabled") == null) {
+            System.setProperty("skiko.vsync.enabled", "false")
         }
     }
+}
 
-    val windowState = rememberWindowState(
-        width = 1200.dp,
-        height = 820.dp,
-        position = WindowPosition(Alignment.Center)
-    )
-    val windowIcon = remember { loadWindowIconPainter() }
+private fun computeSafeInitialWindowSize(): DpSize {
+    val bounds = runCatching {
+        GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    }.getOrNull() ?: return DpSize(1100.dp, 720.dp)
 
-    Window(
-        onCloseRequest = {
-            viewModel.dispose()
-            exitApplication()
-        },
+    val safeW = if (bounds.width > 0) (bounds.width - 40).coerceIn(640, 1140) else 1100
+    val safeH = if (bounds.height > 0) (bounds.height - 48).coerceIn(480, 740) else 720
+    return DpSize(safeW.dp, safeH.dp)
+}
+
+fun main() {
+    configureChromebookRenderDefaults()
+    application {
+        val repository = remember { PlannerRepository() }
+        val appearanceStore = remember { AppearanceStore() }
+        val viewModel = remember { PlannerViewModel(repository) }
+
+        LaunchedEffect(Unit) {
+            DesktopNotificationManager.scheduleAllReminders()
+        }
+
+        var currentTab by remember { mutableStateOf(PlannerTab.DAY) }
+        var activeToast by remember { mutableStateOf<DesktopToastBanner?>(null) }
+
+        DisposableEffect(Unit) {
+            DesktopNotificationManager.onBannerNotify = { title, message ->
+                activeToast = DesktopToastBanner(System.currentTimeMillis(), title, message)
+            }
+            onDispose {
+                DesktopNotificationManager.onBannerNotify = null
+            }
+        }
+
+        LaunchedEffect(activeToast?.id) {
+            if (activeToast != null) {
+                delay(4500)
+                activeToast = null
+            }
+        }
+
+        val initialSize = remember { computeSafeInitialWindowSize() }
+        val windowState = rememberWindowState(
+            size = initialSize,
+            position = WindowPosition(Alignment.Center)
+        )
+        val windowIcon = remember { loadWindowIconPainter() }
+
+        Window(
+            onCloseRequest = {
+                viewModel.dispose()
+                exitApplication()
+            },
         title = "PlanFlow",
         state = windowState,
         icon = windowIcon,
@@ -190,18 +229,19 @@ fun main() = application {
                 false
             }
         }
-    ) {
-        val appearance by appearanceStore.settings.collectAsState()
-        PlanFlowTheme(appearance = appearance) {
-            PlanFlowDesktopApp(
-                viewModel = viewModel,
-                appearance = appearance,
-                currentTab = currentTab,
-                onSelectTab = { currentTab = it },
-                onUpdateAppearance = { appearanceStore.update(it) },
-                activeToast = activeToast,
-                onDismissToast = { activeToast = null }
-            )
+        ) {
+            val appearance by appearanceStore.settings.collectAsState()
+            PlanFlowTheme(appearance = appearance) {
+                PlanFlowDesktopApp(
+                    viewModel = viewModel,
+                    appearance = appearance,
+                    currentTab = currentTab,
+                    onSelectTab = { currentTab = it },
+                    onUpdateAppearance = { appearanceStore.update(it) },
+                    activeToast = activeToast,
+                    onDismissToast = { activeToast = null }
+                )
+            }
         }
     }
 }

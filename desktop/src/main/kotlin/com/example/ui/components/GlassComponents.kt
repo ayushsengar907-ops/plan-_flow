@@ -73,40 +73,41 @@ fun GlassBackdrop(
             .drawWithCache {
                 val w = size.width
                 val h = size.height
-                val maxDim = max(w, h)
+                val maxDim = max(w, h).coerceAtLeast(1f)
 
                 val bgBrush = Brush.verticalGradient(
                     colors = listOf(baseTop, baseMid, baseBottom)
                 )
                 val orb1Center = Offset(w * 0.14f, h * 0.12f)
-                val orb1Radius = maxDim * 0.56f
+                val orb1Radius = (maxDim * 0.56f).coerceAtLeast(1f)
                 val orb1Brush = Brush.radialGradient(
                     colors = listOf(orbPrimary, orbPrimary.copy(alpha = 0.08f), Color.Transparent),
                     center = orb1Center,
                     radius = orb1Radius
                 )
                 val orb2Center = Offset(w * 0.90f, h * 0.42f)
-                val orb2Radius = maxDim * 0.54f
+                val orb2Radius = (maxDim * 0.54f).coerceAtLeast(1f)
                 val orb2Brush = Brush.radialGradient(
                     colors = listOf(orbSecondary, orbSecondary.copy(alpha = 0.07f), Color.Transparent),
                     center = orb2Center,
                     radius = orb2Radius
                 )
                 val orb3Center = Offset(w * 0.24f, h * 0.88f)
-                val orb3Radius = maxDim * 0.52f
+                val orb3Radius = (maxDim * 0.52f).coerceAtLeast(1f)
                 val orb3Brush = Brush.radialGradient(
                     colors = listOf(orbTertiary, orbTertiary.copy(alpha = 0.06f), Color.Transparent),
                     center = orb3Center,
                     radius = orb3Radius
                 )
                 val ring1Center = Offset(w * 0.85f, h * 0.14f)
-                val ring1Radius = maxDim * 0.34f
+                val ring1Radius = (maxDim * 0.34f).coerceAtLeast(1f)
                 val ring1Stroke = Stroke(width = 1.5.dp.toPx())
                 val ring2Center = Offset(w * 0.12f, h * 0.62f)
-                val ring2Radius = maxDim * 0.24f
+                val ring2Radius = (maxDim * 0.24f).coerceAtLeast(1f)
                 val ring2Stroke = Stroke(width = 1.dp.toPx())
 
                 onDrawBehind {
+                    if (w <= 0f || h <= 0f) return@onDrawBehind
                     drawRect(brush = bgBrush)
                     drawCircle(brush = orb1Brush, radius = orb1Radius, center = orb1Center)
                     drawCircle(brush = orb2Brush, radius = orb2Radius, center = orb2Center)

@@ -168,22 +168,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Debian packaging tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y fakeroot binutils dpkg-dev
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-
-      - name: Build Chromebook x64 DEB installer
+      - name: Build Chromebook x64 DEB in Debian Bullseye
         run: |
           chmod +x gradlew
-          ./gradlew -p desktop packageDeb --no-daemon
+          mkdir -p "${{ runner.temp }}/gradle-cache"
+          docker run --rm \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            -v "${{ github.workspace }}:/workspace" \
+            -v "${{ runner.temp }}/gradle-cache:/root/.gradle" \
+            -w /workspace \
+            debian:bullseye \
+            bash -c '
+              set -e
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk fakeroot binutils dpkg-dev ca-certificates
+              ./gradlew -p desktop packageDeb --no-daemon
+              chown -R "$HOST_UID:$HOST_GID" desktop/build || true
+            '
 
       - name: Collect Chromebook x64 DEB
         run: |
@@ -205,22 +207,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Debian packaging tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y fakeroot binutils dpkg-dev
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: gradle
-
-      - name: Build Chromebook ARM64 DEB installer
+      - name: Build Chromebook ARM64 DEB in Debian Bullseye
         run: |
           chmod +x gradlew
-          ./gradlew -p desktop packageDeb --no-daemon
+          mkdir -p "${{ runner.temp }}/gradle-cache"
+          docker run --rm \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            -v "${{ github.workspace }}:/workspace" \
+            -v "${{ runner.temp }}/gradle-cache:/root/.gradle" \
+            -w /workspace \
+            debian:bullseye \
+            bash -c '
+              set -e
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk fakeroot binutils dpkg-dev ca-certificates
+              ./gradlew -p desktop packageDeb --no-daemon
+              chown -R "$HOST_UID:$HOST_GID" desktop/build || true
+            '
 
       - name: Collect Chromebook ARM64 DEB
         run: |

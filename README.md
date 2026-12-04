@@ -20,14 +20,15 @@ Native desktop installers are built automatically by GitHub Actions (`.github/wo
 > **First-Time GitHub Setup:** Push this repository to GitHub (or open the **Actions** tab → **Build PlanFlow Desktop (Windows, MacBook & Chromebook)** → **Run workflow**) to generate and attach all native installers to the `desktop-latest` release automatically.
 
 ### How to Install & Run on Chromebook (ChromeOS)
-You can run PlanFlow on a Chromebook in **two native ways**:
+You can run PlanFlow on a Chromebook in **two ways**:
 1. **Recommended — Native Linux App (No Developer Mode Needed):**
    - Enable Linux in Chromebook **Settings → About ChromeOS → Developers → Turn on Linux development environment**.
-   - Download [**PlanFlow-Chromebook-x64.deb**](../../releases/download/desktop-latest/PlanFlow-Chromebook-x64.deb) (most Intel/AMD Chromebooks) or [**PlanFlow-Chromebook-arm64.deb**](../../releases/download/desktop-latest/PlanFlow-Chromebook-arm64.deb) (ARM Chromebooks).
-   - Open the **Files** app, right-click the downloaded `.deb` file, select **Install with Linux**, and launch **PlanFlow** directly from your Chromebook App Launcher.
-   - *(Or run directly from source in Chromebook Linux Terminal)*: `./desktop/run-chromebook-linux.sh` (pass `package` to build a `.deb` locally).
-2. **Android App Mode on ChromeOS:**
+   - Download [**PlanFlow-Chromebook-x64.deb**](../../releases/download/desktop-latest/PlanFlow-Chromebook-x64.deb) (Intel/AMD Chromebooks) or [**PlanFlow-Chromebook-arm64.deb**](../../releases/download/desktop-latest/PlanFlow-Chromebook-arm64.deb) (ARM Chromebooks, public repo builds).
+   - Open the **Files** app, right-click the downloaded `.deb` file, select **Install with Linux**, and launch **PlanFlow** from your Chromebook App Launcher.
+   - *(Or run directly in Chromebook Linux Terminal — automatically installs OpenJDK 17 & required libraries if missing)*: `bash desktop/run-chromebook-linux.sh` (pass `package` to build a `.deb` locally for your exact Chromebook CPU).
+2. **Android App Mode on ChromeOS (`.apk`):**
    - The Android `.apk` below is optimized for ChromeOS freeform resizable windows, keyboard shortcuts (`Ctrl+1`–`5`, `Esc`), mouse/trackpad navigation, and adaptive side `NavigationRail` on wide Chromebook displays.
+   - *Note:* ChromeOS blocks tapping `.apk` files directly in the Files app unless Android **ADB debugging** (via Linux settings) or Developer Mode is enabled. If your Chromebook is not in Developer/ADB mode, use the **Native Linux `.deb`** option above.
 
 ### How to Install & Run on Windows
 1. Download [**PlanFlow-Windows-Setup.msi**](../../releases/download/desktop-latest/PlanFlow-Windows-Setup.msi) (or `.exe`) and double-click to install.
