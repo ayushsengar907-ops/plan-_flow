@@ -12,9 +12,6 @@
 /build
 build/
 app/build/
-desktop/build/
-desktop/.gradle/
-desktop/packaging/
 *.apk
 *.aab
 !releases/
