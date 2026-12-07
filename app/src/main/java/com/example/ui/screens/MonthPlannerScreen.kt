@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -402,10 +402,15 @@ fun AddMonthTaskDialog(
                 )
 
                 if (availableColumns.isNotEmpty()) {
-                    Text("Assign to Slot:", style = MaterialTheme.typography.labelMedium)
+                    Text("Assign to Task:", style = MaterialTheme.typography.labelMedium)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(availableColumns) { col ->
+                        itemsIndexed(availableColumns) { index, col ->
                             val isSelected = selectedCol?.id == col.id
+                            val chipLabel = if (PlannerDefaults.isAutoColumnTitle(col.title)) {
+                                "Task ${index + 1}"
+                            } else {
+                                col.title
+                            }
                             GlassPill(
                                 shape = RoundedCornerShape(14.dp),
                                 accentColor = MaterialTheme.colorScheme.primary,
@@ -413,7 +418,7 @@ fun AddMonthTaskDialog(
                                 modifier = Modifier.clickable { selectedCol = col }
                             ) {
                                 Text(
-                                    text = col.title,
+                                    text = chipLabel,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -453,7 +458,7 @@ fun AddMonthTaskDialog(
                         onConfirm(
                             title,
                             selectedCol?.id ?: "col_1",
-                            selectedCol?.title ?: "Slot 1",
+                            selectedCol?.title ?: "Task 1",
                             priority
                         )
                     }
@@ -513,7 +518,7 @@ fun MonthTaskRow(
                 )
                 if (task.columnTitle.isNotBlank()) {
                     Text(
-                        text = "${task.columnTitle} • ${task.priority.replaceFirstChar { it.uppercase() }}",
+                        text = "${PlannerDefaults.displayTaskLabel(task.columnTitle)} • ${task.priority.replaceFirstChar { it.uppercase() }}",
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 10.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

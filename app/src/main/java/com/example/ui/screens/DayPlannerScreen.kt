@@ -110,7 +110,9 @@ fun DayPlannerScreen(
     // Match each column with a task for today, or null if empty
     val slotItems = remember(effectiveColumns, dayTasks) {
         effectiveColumns.mapIndexed { index, col ->
-            val task = dayTasks.firstOrNull { it.columnId == col.id || it.columnTitle == col.title }
+            val task = dayTasks.firstOrNull {
+                it.columnId == col.id || (it.columnId.isBlank() && it.columnTitle == col.title)
+            }
             SlotData(
                 slotNumber = index + 1,
                 column = col,
@@ -278,7 +280,7 @@ fun DayPlannerScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Tap to bring them into today's slots",
+                                        text = "Tap to bring them into today's tasks",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -340,7 +342,7 @@ fun DayPlannerScreen(
                     }
                 }
 
-                // Automated button: 1 tap immediately adds the next numbered column (Slot 6, Slot 7, etc.)
+                // Automated button: 1 tap immediately adds the next numbered column based on remaining count
                 item {
                     Box(
                         modifier = Modifier
@@ -367,7 +369,7 @@ fun DayPlannerScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Add Slot $nextAutoSlotNumber (New Column)",
+                                text = "Add Task $nextAutoSlotNumber (New Column)",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -558,28 +560,15 @@ fun DaySlotCard(
         accentColor = if (isCompleted) null else accentColor
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Column header strip with name & delete-column option
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 10.dp, top = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                GlassPill(
-                    accentColor = accentColor,
-                    isSelected = !isCompleted
+            // Delete-column action strip (no slot-number pill; only the task number badge is shown)
+            if (canDeleteColumn) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 10.dp, top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text(
-                        text = slot.column.title,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = accentColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
-
-                if (canDeleteColumn) {
                     GlassPill(
                         accentColor = MaterialTheme.colorScheme.error,
                         modifier = Modifier
@@ -592,7 +581,7 @@ fun DaySlotCard(
                         ) {
                             Icon(
                                 Icons.Default.DeleteOutline,
-                                contentDescription = "Delete column ${slot.column.title}",
+                                contentDescription = "Delete column ${slot.slotNumber}",
                                 modifier = Modifier.size(14.dp),
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -612,10 +601,15 @@ fun DaySlotCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
+                    .padding(
+                        start = 14.dp,
+                        end = 14.dp,
+                        top = if (canDeleteColumn) 6.dp else 12.dp,
+                        bottom = 12.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left: Frosted Glass Number Badge like "1.", "2.", "3.", "4."
+                // Left: Frosted Glass Task Number Badge like "1.", "2.", "3.", "4."
                 Box(
                     modifier = Modifier
                         .size(38.dp)
@@ -747,7 +741,7 @@ fun EditSlotTaskDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Task for Slot ${slot.slotNumber}",
+                text = "Task ${slot.slotNumber}",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -1077,7 +1071,7 @@ fun PreviousDoneActivityItem(
                             isSelected = true
                         ) {
                             Text(
-                                text = task.columnTitle,
+                                text = PlannerDefaults.displayTaskLabel(task.columnTitle),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.primary,
@@ -1166,7 +1160,7 @@ fun RolloverTasksDialog(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = "From ${task.date} • ${task.columnTitle}",
+                                        text = "From ${task.date} • ${PlannerDefaults.displayTaskLabel(task.columnTitle)}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

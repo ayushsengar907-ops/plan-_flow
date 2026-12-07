@@ -33,22 +33,48 @@ object PlannerDefaults {
     )
 
     val defaultColumnTitles = listOf(
-        "Slot 1" to columnPalette[0],
-        "Slot 2" to columnPalette[1],
-        "Slot 3" to columnPalette[2],
-        "Slot 4" to columnPalette[3],
-        "Slot 5" to columnPalette[4]
+        "Task 1" to columnPalette[0],
+        "Task 2" to columnPalette[1],
+        "Task 3" to columnPalette[2],
+        "Task 4" to columnPalette[3],
+        "Task 5" to columnPalette[4]
     )
 
-    private val trailingNumberRegex = Regex("""(\d+)$""")
+    private val autoColumnTitleRegex = Regex("""^(?:Slot|Task)\s+(\d+)$""", RegexOption.IGNORE_CASE)
+
+    fun isAutoColumnTitle(title: String): Boolean {
+        return autoColumnTitleRegex.matches(title.trim())
+    }
+
+    fun autoTitleForNumber(number: Int): String {
+        return "Task $number"
+    }
+
+    fun displayTaskLabel(columnTitle: String): String {
+        val trimmed = columnTitle.trim()
+        val match = autoColumnTitleRegex.matchEntire(trimmed)
+        return if (match != null) {
+            "Task ${match.groupValues[1]}"
+        } else {
+            trimmed
+        }
+    }
 
     fun nextAutoColumnNumber(existingColumns: List<PlannerColumn>): Int {
-        val maxParsed = existingColumns.maxOfOrNull { col ->
-            trailingNumberRegex.find(col.title.trim())?.groupValues?.get(1)?.toIntOrNull()
-                ?: trailingNumberRegex.find(col.id.trim())?.groupValues?.get(1)?.toIntOrNull()
-                ?: 0
-        } ?: 0
-        return maxOf(existingColumns.size, maxParsed) + 1
+        return existingColumns.size + 1
+    }
+
+    fun reindexColumns(columns: List<PlannerColumn>): List<PlannerColumn> {
+        return columns
+            .sortedBy { it.order }
+            .mapIndexed { idx, col ->
+                val updatedTitle = if (isAutoColumnTitle(col.title) || col.title.isBlank()) {
+                    autoTitleForNumber(idx + 1)
+                } else {
+                    col.title
+                }
+                col.copy(order = idx, title = updatedTitle)
+            }
     }
 
     fun autoColorForSlotNumber(slotNumber: Int): String {

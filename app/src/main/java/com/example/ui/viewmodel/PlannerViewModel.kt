@@ -51,10 +51,10 @@ class PlannerViewModel(
 
     // All columns and tasks observed from repository
     val columns: StateFlow<List<PlannerColumn>> = repository.observeColumns()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.localColumns.value)
 
     val tasks: StateFlow<List<PlannerTask>> = repository.observeTasks()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.localTasks.value)
 
     init {
         viewModelScope.launch {
@@ -184,15 +184,18 @@ class PlannerViewModel(
             val (resolvedSlotId, resolvedSlotTitle) = if (targetSlotId != null) {
                 targetSlotId to (targetSlotTitle ?: task.columnTitle)
             } else {
-                val originalSlotFree = tasksOnTarget.none {
+                val originalColumnExists = availableCols.any { it.id == task.columnId }
+                val originalSlotFree = originalColumnExists && tasksOnTarget.none {
                     (task.columnId.isNotBlank() && it.columnId == task.columnId) ||
-                        (task.columnTitle.isNotBlank() && it.columnTitle == task.columnTitle)
+                        (it.columnId.isBlank() && task.columnTitle.isNotBlank() && it.columnTitle == task.columnTitle)
                 }
                 if (originalSlotFree && task.columnId.isNotBlank()) {
-                    task.columnId to task.columnTitle
+                    task.columnId to (availableCols.firstOrNull { it.id == task.columnId }?.title ?: task.columnTitle)
                 } else {
                     val freeCol = availableCols.firstOrNull { col ->
-                        tasksOnTarget.none { it.columnId == col.id || it.columnTitle == col.title }
+                        tasksOnTarget.none {
+                            it.columnId == col.id || (it.columnId.isBlank() && it.columnTitle == col.title)
+                        }
                     }
                     if (freeCol != null) {
                         freeCol.id to freeCol.title

@@ -38,10 +38,14 @@ class PlannerRepository(
     }
 
     private fun loadDataOrSeedDefaults() {
-        // 1. Try loading columns from disk
+        // 1. Try loading columns from disk and normalize numbering/legacy Slot titles
         val savedColumns = loadLocalColumnsFromDisk()
-        if (!savedColumns.isNullOrEmpty()) {
-            _localColumns.value = savedColumns.sortedBy { it.order }
+        val loadedColumns = if (!savedColumns.isNullOrEmpty()) {
+            val normalized = PlannerDefaults.reindexColumns(savedColumns)
+            if (normalized != savedColumns) {
+                saveLocalColumnsToDisk(normalized)
+            }
+            normalized
         } else {
             val initial = PlannerDefaults.defaultColumnTitles.mapIndexed { index, (title, color) ->
                 PlannerColumn(
@@ -52,17 +56,25 @@ class PlannerRepository(
                     colorHex = color
                 )
             }
-            _localColumns.value = initial
             saveLocalColumnsToDisk(initial)
+            initial
         }
+        _localColumns.value = loadedColumns
 
         // 2. Try loading tasks from disk
+        val columnTitleById = loadedColumns.associate { it.id to it.title }
         val savedTasks = loadLocalTasksFromDisk()
         if (savedTasks != null) {
-            // Strip out any legacy sample_ tasks if previously cached
-            val cleanedTasks = savedTasks.filterNot { it.id.startsWith("sample_") }
+            // Strip out any legacy sample_ tasks and normalize legacy Slot column labels
+            val cleanedTasks = savedTasks
+                .filterNot { it.id.startsWith("sample_") }
+                .map { task ->
+                    val syncedTitle = columnTitleById[task.columnId]
+                        ?: PlannerDefaults.displayTaskLabel(task.columnTitle)
+                    if (syncedTitle != task.columnTitle) task.copy(columnTitle = syncedTitle) else task
+                }
             _localTasks.value = cleanedTasks
-            if (cleanedTasks.size != savedTasks.size) {
+            if (cleanedTasks != savedTasks) {
                 saveLocalTasksToDisk(cleanedTasks)
             }
         } else {
@@ -188,11 +200,11 @@ class PlannerRepository(
     suspend fun createNextAutoColumn(): Result<PlannerColumn> = withContext(Dispatchers.IO) {
         stateMutex.withLock {
             val nextNum = PlannerDefaults.nextAutoColumnNumber(_localColumns.value)
-            val nextOrder = (_localColumns.value.maxOfOrNull { it.order } ?: -1) + 1
+            val nextOrder = _localColumns.value.size
             val col = PlannerColumn(
                 id = UUID.randomUUID().toString(),
                 userId = "local",
-                title = "Slot $nextNum",
+                title = PlannerDefaults.autoTitleForNumber(nextNum),
                 order = nextOrder,
                 colorHex = PlannerDefaults.autoColorForSlotNumber(nextNum)
             )
@@ -231,22 +243,35 @@ class PlannerRepository(
             val removed = _localColumns.value.firstOrNull { it.id == columnId }
                 ?: return@withLock Result.success(Unit)
 
-            val updatedColumns = _localColumns.value
-                .filterNot { it.id == columnId }
-                .mapIndexed { idx, col -> col.copy(order = idx) }
+            val updatedColumns = PlannerDefaults.reindexColumns(
+                _localColumns.value.filterNot { it.id == columnId }
+            )
             _localColumns.value = updatedColumns
             saveLocalColumnsToDisk(updatedColumns)
 
-            // Remove uncompleted tasks tied to the deleted column while preserving completed history
-            val remainingTasks = _localTasks.value.filterNot { task ->
-                !task.isCompleted && (
-                    task.columnId == removed.id ||
-                        (task.columnId.isBlank() && task.columnTitle == removed.title)
-                    )
-            }
-            if (remainingTasks.size != _localTasks.value.size) {
-                _localTasks.value = remainingTasks
-                saveLocalTasksToDisk(remainingTasks)
+            val updatedTitleById = updatedColumns.associate { it.id to it.title }
+            // Remove uncompleted tasks tied to the deleted column while preserving completed history,
+            // and sync titles for remaining columns so labels match renumbered task indices.
+            val updatedTasks = _localTasks.value
+                .filterNot { task ->
+                    !task.isCompleted && (
+                        task.columnId == removed.id ||
+                            (task.columnId.isBlank() &&
+                                PlannerDefaults.displayTaskLabel(task.columnTitle) ==
+                                PlannerDefaults.displayTaskLabel(removed.title))
+                        )
+                }
+                .map { task ->
+                    val newTitle = updatedTitleById[task.columnId]
+                    if (newTitle != null && newTitle != task.columnTitle) {
+                        task.copy(columnTitle = newTitle)
+                    } else {
+                        task
+                    }
+                }
+            if (updatedTasks != _localTasks.value) {
+                _localTasks.value = updatedTasks
+                saveLocalTasksToDisk(updatedTasks)
             }
             Result.success(Unit)
         }

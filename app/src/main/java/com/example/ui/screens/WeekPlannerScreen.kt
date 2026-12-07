@@ -331,9 +331,10 @@ fun WeekPlannerScreen(
 
     if (showSlotDialog && slotDialogCol != null) {
         val col = slotDialogCol!!
+        val taskNumber = effectiveColumns.indexOfFirst { it.id == col.id }.let { if (it >= 0) it + 1 else 1 }
         WeekSlotTaskDialog(
             dayName = slotDialogDayName,
-            columnTitle = col.title,
+            taskNumber = taskNumber,
             existingTask = slotDialogExistingTask,
             onDismiss = { showSlotDialog = false },
             onConfirm = { titleText ->
@@ -364,10 +365,12 @@ fun WeekDayColumnCard(
     onDeleteTask: (PlannerTask) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Map slots with tasks for this day
+    // Map columns with tasks for this day
     val slotItems = remember(columns, tasks) {
         columns.mapIndexed { index, col ->
-            val task = tasks.firstOrNull { it.columnId == col.id || it.columnTitle == col.title }
+            val task = tasks.firstOrNull {
+                it.columnId == col.id || (it.columnId.isBlank() && it.columnTitle == col.title)
+            }
             Triple(index + 1, col, task)
         }
     }
@@ -509,15 +512,15 @@ fun WeekDayColumnCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Add custom task button (targets first unoccupied slot on that day)
+            // Add custom task button (targets first unoccupied task column on that day)
             Button(
                 onClick = {
                     val firstAvailableCol = columns.firstOrNull { col ->
-                        tasks.none { it.columnId == col.id || it.columnTitle == col.title }
+                        tasks.none { it.columnId == col.id || (it.columnId.isBlank() && it.columnTitle == col.title) }
                     } ?: columns.firstOrNull() ?: PlannerColumn(
                         id = "col_1",
                         userId = "local",
-                        title = "Slot 1",
+                        title = "Task 1",
                         order = 0
                     )
                     onOpenSlotDialog(firstAvailableCol, null)
@@ -796,7 +799,7 @@ fun WeekExtraTaskRow(
 @Composable
 fun WeekSlotTaskDialog(
     dayName: String,
-    columnTitle: String,
+    taskNumber: Int,
     existingTask: PlannerTask?,
     onDismiss: () -> Unit,
     onConfirm: (title: String) -> Unit
@@ -815,7 +818,7 @@ fun WeekSlotTaskDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Slot: $columnTitle",
+                    text = "Task $taskNumber",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )

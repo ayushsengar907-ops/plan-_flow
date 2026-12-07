@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.data.model.PlannerDefaults
 import com.example.data.model.PlannerTask
 import com.example.data.repository.PlannerRepository
 import com.example.notification.NotificationType
@@ -248,32 +249,36 @@ class ExampleUnitTest {
         val viewModel = PlannerViewModel(repo)
 
         assertEquals(5, repo.localColumns.value.size)
+        assertEquals("Task 1", repo.localColumns.value.first().title)
+        assertEquals(6, PlannerDefaults.nextAutoColumnNumber(repo.localColumns.value))
 
-        // Tap 1: adds Slot 6 automatically
+        // Tap 1: adds Task 6 automatically
         viewModel.addNextColumn()
         kotlinx.coroutines.withTimeout(2000) {
             while (repo.localColumns.value.size < 6) kotlinx.coroutines.delay(10)
         }
-        assertEquals("Slot 6", repo.localColumns.value[5].title)
+        assertEquals("Task 6", repo.localColumns.value[5].title)
+        assertEquals(7, PlannerDefaults.nextAutoColumnNumber(repo.localColumns.value))
 
-        // Tap 2: adds Slot 7 automatically
+        // Tap 2: adds Task 7 automatically
         viewModel.addNextColumn()
         kotlinx.coroutines.withTimeout(2000) {
             while (repo.localColumns.value.size < 7) kotlinx.coroutines.delay(10)
         }
-        assertEquals("Slot 7", repo.localColumns.value[6].title)
+        assertEquals("Task 7", repo.localColumns.value[6].title)
 
         val col6 = repo.localColumns.value[5]
-        // Create 1 uncompleted and 1 completed task in Slot 6
+        val col7 = repo.localColumns.value[6]
+        // Create 1 uncompleted and 1 completed task in column 6
         repo.createTask(
-            title = "Pending in Slot 6",
+            title = "Pending in Column 6",
             date = "2026-11-27",
             dayOfWeek = "Friday",
             columnId = col6.id,
             columnTitle = col6.title
         ).getOrThrow()
         val doneId = repo.createTask(
-            title = "Completed in Slot 6",
+            title = "Completed in Column 6",
             date = "2026-11-26",
             dayOfWeek = "Thursday",
             columnId = col6.id,
@@ -281,7 +286,8 @@ class ExampleUnitTest {
         ).getOrThrow()
         repo.toggleTaskCompletion(repo.localTasks.value.first { it.id == doneId })
 
-        // Delete Slot 6 -> removes column and uncompleted task, keeps completed history
+        // Delete column 6 -> removes column and uncompleted task, keeps completed history,
+        // and re-indexes remaining 6 columns so actual remaining count is detected
         viewModel.deleteColumn(col6.id)
         kotlinx.coroutines.withTimeout(2000) {
             while (repo.localColumns.value.any { it.id == col6.id }) kotlinx.coroutines.delay(10)
@@ -289,15 +295,64 @@ class ExampleUnitTest {
 
         assertEquals(6, repo.localColumns.value.size)
         assertFalse(repo.localColumns.value.any { it.id == col6.id })
-        assertFalse(repo.localTasks.value.any { it.title == "Pending in Slot 6" })
+        assertFalse(repo.localTasks.value.any { it.title == "Pending in Column 6" })
         assertTrue(repo.localTasks.value.any { it.id == doneId && it.isCompleted })
+        assertEquals("Task 6", repo.localColumns.value.first { it.id == col7.id }.title)
+        assertEquals(7, PlannerDefaults.nextAutoColumnNumber(repo.localColumns.value))
 
-        // Deleting Slot 6 leaves Slot 7 as highest, so next auto-add produces Slot 8
+        // Deleting column 6 leaves 6 remaining columns, so next auto-add produces Task 7
         viewModel.addNextColumn()
         kotlinx.coroutines.withTimeout(2000) {
             while (repo.localColumns.value.size < 7) kotlinx.coroutines.delay(10)
         }
-        assertEquals("Slot 8", repo.localColumns.value.last().title)
+        assertEquals("Task 7", repo.localColumns.value.last().title)
+    }
+
+    @Test
+    fun deletingMultipleColumns_detectsActualRemainingCountAndPreventsTaskCollision() = runBlocking {
+        val repo = PlannerRepository()
+        val viewModel = PlannerViewModel(repo)
+
+        val col2 = repo.localColumns.value[1]
+        val col3 = repo.localColumns.value[2]
+        val col5 = repo.localColumns.value[4]
+
+        val taskOnCol5Id = repo.createTask(
+            title = "Evening wrap-up",
+            date = "2026-11-27",
+            dayOfWeek = "Friday",
+            columnId = col5.id,
+            columnTitle = col5.title
+        ).getOrThrow()
+
+        viewModel.deleteColumn(col2.id)
+        kotlinx.coroutines.withTimeout(2000) {
+            while (repo.localColumns.value.any { it.id == col2.id }) kotlinx.coroutines.delay(10)
+        }
+        viewModel.deleteColumn(col3.id)
+        kotlinx.coroutines.withTimeout(2000) {
+            while (repo.localColumns.value.any { it.id == col3.id }) kotlinx.coroutines.delay(10)
+        }
+
+        // 3 columns remain -> titles re-indexed 1..3 and next add must be 4
+        assertEquals(3, repo.localColumns.value.size)
+        assertEquals(listOf("Task 1", "Task 2", "Task 3"), repo.localColumns.value.map { it.title })
+        assertEquals(4, PlannerDefaults.nextAutoColumnNumber(repo.localColumns.value))
+
+        // Task originally on col_5 remains bound by columnId and synced to Task 3
+        val updatedTask5 = repo.localTasks.value.first { it.id == taskOnCol5Id }
+        assertEquals(col5.id, updatedTask5.columnId)
+        assertEquals("Task 3", updatedTask5.columnTitle)
+
+        // Adding a new column adds Task 4 with unique ID (no collision with existing tasks)
+        viewModel.addNextColumn()
+        kotlinx.coroutines.withTimeout(2000) {
+            while (repo.localColumns.value.size < 4) kotlinx.coroutines.delay(10)
+        }
+        val addedCol = repo.localColumns.value.last()
+        assertEquals("Task 4", addedCol.title)
+        assertFalse(addedCol.id == col5.id)
+        assertEquals("Task 3", PlannerDefaults.displayTaskLabel("Slot 3"))
     }
 
     @Test
