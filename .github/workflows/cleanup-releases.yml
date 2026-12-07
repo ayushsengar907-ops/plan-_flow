@@ -1,0 +1,27 @@
+name: Cleanup GitHub Releases
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  delete-all-releases:
+    name: Remove All Existing GitHub Releases & Tags
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete all GitHub Releases and associated tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAGS=$(gh release list --repo "$REPO" --limit 200 --json tagName -q '.[].tagName')
+          if [ -z "$TAGS" ]; then
+            echo "No existing GitHub Releases found."
+            exit 0
+          fi
+          for tag in $TAGS; do
+            echo "Deleting release and tag: $tag"
+            gh release delete "$tag" --repo "$REPO" --cleanup-tag --yes
+          done
